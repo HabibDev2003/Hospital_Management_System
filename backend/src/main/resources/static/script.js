@@ -2402,9 +2402,7 @@ document.querySelectorAll("[data-toggle-password]").forEach(button => {
 $("registerForm").addEventListener("submit", async event => {
     event.preventDefault();
 
-    const fullName = $("registerName").value.trim();
     const username = $("registerUsername").value.trim();
-    const email = $("registerEmail").value.trim();
     const password = $("registerPassword").value;
     const confirmPassword = $("registerConfirm").value;
 
@@ -2427,9 +2425,7 @@ $("registerForm").addEventListener("submit", async event => {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                fullName,
                 username,
-                email,
                 password,
                 confirmPassword
             })
@@ -2445,11 +2441,11 @@ $("registerForm").addEventListener("submit", async event => {
         }
 
         // Automatically sign in the newly registered staff member.
-        startAuthenticatedSession(result);
+        await startAuthenticatedSession(result);
 
         event.target.reset();
 
-        toast("Welcome to NovaX, " + result.fullName + "!");
+        toast("Welcome to NovaX, " + result.username + "!");
 
     } catch (error) {
         showAuthMessage(
@@ -2501,7 +2497,7 @@ $("loginForm").addEventListener("submit", async event => {
             );
         }
 
-        startAuthenticatedSession(result);
+        await startAuthenticatedSession(result);
 
         event.target.reset();
 
@@ -2526,11 +2522,11 @@ $("logoutButton").addEventListener("click", () => {
 });
 
 // Restore an existing browser session
-function restoreAuthSession() {
+async function restoreAuthSession() {
     const user = getCurrentAuthUser();
 
     if (user && user.userId && user.username) {
-        startAuthenticatedSession(user);
+        await startAuthenticatedSession(user);
         return true;
     }
 
