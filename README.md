@@ -31,27 +31,50 @@ The project is organized into the following folders:
 ```text
 Hospital_Management_System/
 │
-├── frontend/
-│
 ├── backend/
-|   |-- Java_connection
-|       javaScript
+│   │
+│   ├── pom.xml
+│   │
+│   ├── mvnw
+│   ├── mvnw.cmd
+│   │
+│   └── src/
+│       ├── main/
+│       │   │
+│       │   ├── java/
+│       │   │   └── hospital_management/
+│       │   │       │
+│       │   │       ├── HospitalManagementApplication.java
+│       │   │       ├── PatientController.java
+│       │   │       ├── DoctorController.java
+│       │   │       ├── DepartmentController.java
+│       │   │       ├── AppointmentController.java
+│       │   │       ├── PrescriptionController.java
+│       │   │       ├── PrescriptionMedicineController.java
+│       │   │       ├── MedicineController.java
+│       │   │       ├── PaymentController.java
+│       │   │       ├── ExpenseController.java
+│       │   │       ├── UserController.java
+│       │   │       ├── AuthController.java
+│       │   │       └── OracleConnectionTest.java
+│       │   │
+│       │   └── resources/
+│       │       │
+│       │       ├── application.properties
+│       │       │
+│       │       └── static/
+│       │           ├── index.html
+│       │           ├── style.css
+│       │           └── script.js
+│       │
+│       └── test/
 │
 ├── database/
+│   └── hospital_management_system.sql
 │
-├── docs/
-│   ├── Requirements/
-│   │   ├── Requirements.docx
-│   │   └── Requirements.pdf
-│   │
-│   └── diagrams/
-│       ├── ERD.png
-│       ├── ERD.docx
-│       └── ERD.pdf
-│
-├── tests/
-│
-└── README.md
+└── frontend/
+    ├── index.html
+    └── script.js
 ```
 
 ## 5. Project Documentation
@@ -116,16 +139,13 @@ $env:ORACLE_PASSWORD = "allah"
 
 .\mvnw.cmd spring-boot:run
 
-
 ***The following is the commnad by which we can run the project:***
 
 Start-Process "http://localhost:8080"
 
-
 ***Checking the JASON file***
 
 curl.exe -X GET http://localhost:8080/api/patients
-
 
 ***To show all the commits we did:***
 
@@ -133,7 +153,7 @@ without Numbers:
 
 git --no-pager log --oneline
 
-*with nuumbers:* 
+*with nuumbers:*
 
 git rev-list --count origin/main
 
