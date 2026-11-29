@@ -104,6 +104,10 @@ Additional technologies will be added as development progresses.
 
 ---
 
+cd Hospital_Management_System
+
+cd backend
+
 ***The following commands  are for running the spring boot backend:***
 
 $env:Path += ";C:\Windows\System32;C:\Windows\System32\WindowsPowerShell\v1.0"
@@ -112,10 +116,13 @@ $env:ORACLE_PASSWORD = "allah"
 
 .\mvnw.cmd spring-boot:run
 
-
 ***The following is the commnad by which we can run the project:***
 
 Start-Process "http://localhost:8080"
+
+***Checking the JASON file***
+
+curl.exe -X GET http://localhost:8080/api/patients
 
 ---
 

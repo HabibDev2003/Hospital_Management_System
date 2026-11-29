@@ -126,9 +126,7 @@ const schema = {
             ["username", "Username", "text", 1],
             ["password", "Password", "password", 0],
             ["role", "Role", "select", 1,
-                ["Admin", "Receptionist", "Doctor"]],
-            ["fullName", "Full name", "text", 1],
-            ["email", "Email", "email", 1]
+                ["Admin", "Receptionist", "Doctor"]]
         ]
     },
 };
@@ -405,8 +403,6 @@ async function loadData() {
         id: Number(user.userId),
         username: user.username,
         role: user.role,
-        fullName: user.fullName,
-        email: user.email
     }));
 
 
@@ -707,8 +703,7 @@ async function saveUserToAPI(record, isEditing, id) {
         userId: isEditing ? Number(id) : Number(record.id),
         username: record.username,
         role: record.role,
-        fullName: record.fullName,
-        email: record.email
+
     };
 
     // Send password only when creating or changing it
@@ -2175,8 +2170,6 @@ if (key === "users") {
             id: Number(item.userId),
             username: item.username,
             role: item.role,
-            fullName: item.fullName,
-            email: item.email
         }));
 
         closeForm();
