@@ -2300,18 +2300,39 @@ function getCurrentAuthUser() {
     }
 }
 
+function getProfilePhoto(user) {
+    if (!user || !user.userId) return null;
+
+    try {
+        return localStorage.getItem(`novax_profile_photo_${user.userId}`);
+    } catch (error) {
+        return null;
+    }
+}
+
 function updateUserAvatar(user) {
     const avatar = $("userAvatar");
-    if (!avatar) return;
+    if (!avatar || !user) return;
 
     avatar.replaceChildren();
-    avatar.textContent = initials(user.fullName || user.username);
+
+    const photo = getProfilePhoto(user);
+
+    if (photo) {
+        const image = document.createElement("img");
+        image.src = photo;
+        image.alt = "Profile picture";
+        image.style.width = "100%";
+        image.style.height = "100%";
+        image.style.objectFit = "cover";
+        image.style.borderRadius = "50%";
+        avatar.appendChild(image);
+    } else {
+        avatar.textContent = initials(user.fullName || user.username);
+    }
 
     avatar.title = user.username + " · " + user.role;
-    avatar.setAttribute(
-        "aria-label",
-        "Open profile for " + user.username
-    );
+    avatar.setAttribute("aria-label", "Open profile for " + user.username);
 }
 
 function populateProfile(user) {
@@ -2325,7 +2346,10 @@ function populateProfile(user) {
     $("profileCreatedAt").textContent = "Oracle staff account";
     $("profileAccountId").textContent = String(user.userId || "—");
 
-    renderProfilePhoto(null, user.fullName || user.username);
+    renderProfilePhoto(
+        getProfilePhoto(user),
+        user.fullName || user.username
+    );
 
     $("profileSaveMessage").textContent =
         "Your account information is managed by the hospital administrator.";
@@ -2368,8 +2392,71 @@ $("profileForm").addEventListener("submit", event => {
         "Profile changes must be managed by the hospital administrator.";
 });
 
-$("profilePhotoInput").disabled = true;
-$("removeProfilePhoto").disabled = true;
+// Profile picture upload and removal
+$("profilePhotoInput").addEventListener("change", event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const user = getCurrentAuthUser();
+    if (!user) return;
+
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        toast("Please choose a JPG, PNG or WEBP image.");
+        event.target.value = "";
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        toast("Image must be smaller than 5 MB.");
+        event.target.value = "";
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+        const sourceImage = new Image();
+
+        sourceImage.onload = () => {
+            const maxSide = 512;
+            const scale = Math.min(1, maxSide / Math.max(sourceImage.width, sourceImage.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(sourceImage.width * scale));
+            canvas.height = Math.max(1, Math.round(sourceImage.height * scale));
+
+            const context = canvas.getContext("2d");
+            context.drawImage(sourceImage, 0, 0, canvas.width, canvas.height);
+
+            const photo = canvas.toDataURL("image/jpeg", 0.82);
+
+            try {
+                localStorage.setItem(`novax_profile_photo_${user.userId}`, photo);
+                renderProfilePhoto(photo, user.fullName || user.username);
+                updateUserAvatar(user);
+                $("profileSaveMessage").textContent = "Profile picture updated.";
+            } catch (error) {
+                toast("Could not save the picture. Please try a smaller image.");
+            }
+        };
+
+        sourceImage.onerror = () => toast("The selected image could not be opened.");
+        sourceImage.src = reader.result;
+    };
+
+    reader.onerror = () => toast("Could not read the selected image.");
+    reader.readAsDataURL(file);
+});
+
+$("removeProfilePhoto").addEventListener("click", () => {
+    const user = getCurrentAuthUser();
+    if (!user) return;
+
+    localStorage.removeItem(`novax_profile_photo_${user.userId}`);
+    renderProfilePhoto(null, user.fullName || user.username);
+    updateUserAvatar(user);
+    $("profilePhotoInput").value = "";
+    $("profileSaveMessage").textContent = "Profile picture removed.";
+});
 
 // Authentication tabs
 $("loginTab").addEventListener("click", () => setAuthMode("login"));
