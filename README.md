@@ -116,13 +116,26 @@ $env:ORACLE_PASSWORD = "allah"
 
 .\mvnw.cmd spring-boot:run
 
+
 ***The following is the commnad by which we can run the project:***
 
 Start-Process "http://localhost:8080"
 
+
 ***Checking the JASON file***
 
 curl.exe -X GET http://localhost:8080/api/patients
+
+
+***To show all the commits we did:***
+
+without Numbers:
+
+git --no-pager log --oneline
+
+*with nuumbers:* 
+
+git rev-list --count origin/main
 
 ---
 
