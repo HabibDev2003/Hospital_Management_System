@@ -390,26 +390,31 @@ async function loadData() {
 
 
 
-    // Load users from Oracle
-    const usersResponse = await fetch("/api/users");
-
-    if (!usersResponse.ok) {
-        throw new Error("Failed to load users");
-    }
-
-    const users = await usersResponse.json();
-
-    db.users = users.map(user => ({
-        id: Number(user.userId),
-        username: user.username,
-        role: user.role,
-    }));
-
-
 
         } catch (error) {
             console.error("Expense or user loading error:", error);
         }
+
+        // Load users from Oracle
+        try {
+            const usersResponse = await fetch("/api/users");
+
+            if (!usersResponse.ok) {
+                throw new Error("Failed to load users");
+            }
+
+            const users = await usersResponse.json();
+
+            db.users = users.map(user => ({
+                id: Number(user.userId),
+                username: user.username,
+                role: user.role,
+            }));
+        } catch (error) {
+            console.error("User loading error:", error);
+        }
+
+
     } catch (error) {
         console.error("Main data loading error:", error);
     }
@@ -2316,7 +2321,6 @@ function populateProfile(user) {
         user.fullName || user.username || "";
 
     $("profileEmail").value = user.email || "";
-    $("profileEmail").readOnly = true;
 
     $("profileCreatedAt").textContent = "Oracle staff account";
     $("profileAccountId").textContent = String(user.userId || "—");
