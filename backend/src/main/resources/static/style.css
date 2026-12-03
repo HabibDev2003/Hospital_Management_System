@@ -1254,3 +1254,108 @@ main::-webkit-scrollbar-thumb:hover {
     .profile-photo { width: 82px; height: 82px; flex-basis: 82px; border-radius: 23px; }
     .profile-photo-actions { flex-direction: column; align-items: flex-start; }
 }
+
+/* =========================================================
+   NovaX — Safe UI/UX Improvements
+   Existing styles and functionality remain unchanged.
+   ========================================================= */
+
+/* 1. Clear keyboard focus */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+.auth-tab:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+}
+
+/* 2. Better disabled button appearance */
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+}
+
+/* 3. Improve long text handling */
+td,
+th,
+.panel,
+.stat,
+.profile-card,
+.profile-account-card {
+    overflow-wrap: break-word;
+}
+
+/* 4. Better table row interaction */
+tbody tr {
+    transition: background-color 0.18s ease;
+}
+
+tbody tr:hover {
+    background-color: #4de4f00a;
+}
+
+/* 5. Improve profile image appearance */
+.profile-photo img,
+.avatar-button img {
+    object-position: center;
+}
+
+/* 6. Better form field interaction */
+.input,
+.auth-input-wrap,
+.btn {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background-color 0.2s ease;
+}
+
+/* 7. Prevent horizontal overflow on small screens */
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.tablewrap {
+    max-width: 100%;
+}
+
+/* 8. Improve mobile dashboard spacing */
+@media (max-width: 480px) {
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .topright {
+        flex-wrap: wrap;
+    }
+
+    .modalbox {
+        padding: 16px;
+    }
+
+    .modalactions {
+        flex-wrap: wrap;
+    }
+
+    .profile-photo-area {
+        flex-wrap: wrap;
+    }
+}
+
+/* 9. Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
