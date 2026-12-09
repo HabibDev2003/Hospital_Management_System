@@ -1,6 +1,7 @@
 
 package hospital_management;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,26 @@ public class PatientController {
 
     public PatientController(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
+    }
+
+    // Validate patient's date of birth
+    private void validateDateOfBirth(LocalDate dateOfBirth) {
+
+        LocalDate today = LocalDate.now();
+
+        if (dateOfBirth == null) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Date of birth is required."
+            );
+        }
+
+        if (dateOfBirth.isAfter(today)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Date of birth cannot be in the future."
+            );
+        }
     }
 
     // GET: Retrieve all patients
@@ -47,6 +68,10 @@ public class PatientController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public String addPatient(@RequestBody PatientRequest patient) {
+
+        // Check date before inserting into database
+        validateDateOfBirth(patient.dateOfBirth());
+
         jdbcTemplate.update(
             "INSERT INTO Patient (Patient_ID, Full_Name, Gender, Date_Of_Birth, Phone_Number, Address, Blood_Group) VALUES (?, ?, ?, ?, ?, ?, ?)",
             patient.patientId(),
@@ -66,6 +91,9 @@ public class PatientController {
     public String updatePatient(
             @PathVariable int id,
             @RequestBody PatientRequest patient) {
+
+        // Check date before updating database
+        validateDateOfBirth(patient.dateOfBirth());
 
         int rows = jdbcTemplate.update(
             "UPDATE Patient SET Full_Name = ?, Gender = ?, Date_Of_Birth = ?, Phone_Number = ?, Address = ?, Blood_Group = ? WHERE Patient_ID = ?",
@@ -88,52 +116,53 @@ public class PatientController {
     }
 
     // DELETE: Remove a patient
-    
-@DeleteMapping("/{id}")
-public String deletePatient(@PathVariable int id) {
+    @DeleteMapping("/{id}")
+    public String deletePatient(@PathVariable int id) {
 
-    Integer appointmentCount = jdbcTemplate.queryForObject(
-        "SELECT COUNT(*) FROM Appointment WHERE Patient_ID = ?",
-        Integer.class, id
-    );
-
-    Integer prescriptionCount = jdbcTemplate.queryForObject(
-        "SELECT COUNT(*) FROM Prescription WHERE Patient_ID = ?",
-        Integer.class, id
-    );
-
-    Integer paymentCount = jdbcTemplate.queryForObject(
-        "SELECT COUNT(*) FROM Payment WHERE Patient_ID = ?",
-        Integer.class, id
-    );
-
-    if (appointmentCount > 0 || prescriptionCount > 0 || paymentCount > 0) {
-        throw new ResponseStatusException(
-            HttpStatus.CONFLICT,
-            "Cannot delete patient because related records exist."
+        Integer appointmentCount = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM Appointment WHERE Patient_ID = ?",
+            Integer.class, id
         );
-    }
 
-    int rows = jdbcTemplate.update(
-        "DELETE FROM Patient WHERE Patient_ID = ?", id
-    );
-
-    if (rows == 0) {
-        throw new ResponseStatusException(
-            HttpStatus.NOT_FOUND, "Patient not found"
+        Integer prescriptionCount = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM Prescription WHERE Patient_ID = ?",
+            Integer.class, id
         );
+
+        Integer paymentCount = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM Payment WHERE Patient_ID = ?",
+            Integer.class, id
+        );
+
+        if (appointmentCount > 0 ||
+            prescriptionCount > 0 ||
+            paymentCount > 0) {
+
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Cannot delete patient because related records exist."
+            );
+        }
+
+        int rows = jdbcTemplate.update(
+            "DELETE FROM Patient WHERE Patient_ID = ?", id
+        );
+
+        if (rows == 0) {
+            throw new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Patient not found"
+            );
+        }
+
+        return "Patient deleted successfully";
     }
-
-    return "Patient deleted successfully";
-}
-
 
     // Request data structure
     public record PatientRequest(
         Integer patientId,
         String fullName,
         String gender,
-        java.time.LocalDate dateOfBirth,
+        LocalDate dateOfBirth,
         String phoneNumber,
         String address,
         String bloodGroup
