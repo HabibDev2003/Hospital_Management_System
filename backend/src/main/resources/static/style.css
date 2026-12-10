@@ -1069,26 +1069,51 @@ main::-webkit-scrollbar-thumb:hover {
     flex-direction: column;
     justify-content: center;
     padding: 54px clamp(28px, 5vw, 60px);
-    background: linear-gradient(155deg, #111b2df2, #0d1424f7);
+    background: transparent;
 }
 .auth-mobile-brand { display: none; }
 .auth-heading { margin-bottom: 26px; }
 .auth-heading h2 { margin: 12px 0 7px; font-size: 29px; letter-spacing: -.8px; }
 .auth-heading p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+
 .auth-tabs {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
-    padding: 5px; margin-bottom: 25px; border-radius: 13px;
-    background: #080f1f; border: 1px solid #ffffff0d;
+    display: flex;
+    width: 100%;
+    height: 50px;
+    padding: 5px;
+    margin-top: 12px;
+    margin-bottom: 25px;
+    border-radius: 13px;
+    background: #080f1f;
+    border: 1px solid #ffffff0d;
+    box-sizing: border-box;
 }
+
 .auth-tab {
-    padding: 10px; border: 0; border-radius: 9px; color: #8495b1;
-    background: transparent; font-size: 11px; font-weight: 700;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 9px;
+    color: #8495b1;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    box-sizing: border-box;
 }
+
 .auth-tab.active {
     color: #eafcff;
     background: linear-gradient(110deg, #2bc8d52c, #9270ff35);
     box-shadow: inset 0 0 0 1px #6de5ed26, 0 4px 14px #0003;
 }
+
 .auth-form { display: grid; gap: 15px; animation: authFormIn .28s ease both; }
 .auth-form[hidden] { display: none; }
 @keyframes authFormIn { from { opacity: .3; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -1111,10 +1136,13 @@ main::-webkit-scrollbar-thumb:hover {
 .password-toggle { border: 0; background: transparent; color: #8294b2; padding: 5px; }
 .auth-submit {
     display: flex; align-items: center; justify-content: space-between;
+    width: 100%;
     margin-top: 7px; padding: 14px 17px; border: 0; border-radius: 12px;
     color: #07111e; font-size: 12px; font-weight: 800;
     background: linear-gradient(105deg, #53e3e8, #a99aff 72%, #d98be9);
     box-shadow: 0 10px 28px #5bd9e51c; transition: transform .2s, box-shadow .2s, filter .2s;
+    box-sizing: border-box;
+    min-width: 0;
 }
 .auth-submit:hover { transform: translateY(-2px); box-shadow: 0 14px 32px #5bd9e538; filter: brightness(1.06); }
 .auth-submit b { font-size: 18px; }

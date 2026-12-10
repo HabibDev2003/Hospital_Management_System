@@ -5592,3 +5592,4 @@ ALTER TABLE Prescription_Medicine ADD (
 
 commit;
 
+select * from users;

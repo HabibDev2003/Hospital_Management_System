@@ -2255,10 +2255,14 @@ function setAuthMode(mode = "login") {
     const isLogin = mode === "login";
 
     $("loginForm").hidden = !isLogin;
-    $("registerForm").hidden = isLogin;
+   if ($("registerForm")) {
+        $("registerForm").hidden = isLogin;
+    }
 
     $("loginTab").classList.toggle("active", isLogin);
-    $("registerTab").classList.toggle("active", !isLogin);
+    if ($("registerTab")) {
+        $("registerTab").classList.toggle("active", !isLogin);
+    }
 
     $("authTitle").textContent =
         isLogin ? "Welcome back" : "Create your account";
@@ -2460,7 +2464,9 @@ $("removeProfilePhoto").addEventListener("click", () => {
 
 // Authentication tabs
 $("loginTab").addEventListener("click", () => setAuthMode("login"));
-$("registerTab").addEventListener("click", () => setAuthMode("register"));
+if ($("registerTab")) {
+    $("registerTab").addEventListener("click", () => setAuthMode("register"));
+}
 
 // Links below the forms
 document.querySelectorAll("[data-switch-auth]").forEach(button => {
@@ -2490,7 +2496,8 @@ document.querySelectorAll("[data-toggle-password]").forEach(button => {
 // ORACLE STAFF REGISTRATION
 // =========================
 
-$("registerForm").addEventListener("submit", async event => {
+if ($("registerForm")) {
+    $("registerForm").addEventListener("submit", async event => {
     event.preventDefault();
 
     const username = $("registerUsername").value.trim();
@@ -2548,7 +2555,9 @@ $("registerForm").addEventListener("submit", async event => {
             submit.classList.remove("is-loading");
         }
     }
-});
+
+    });
+}
 
 // =========================
 // ORACLE STAFF LOGIN
