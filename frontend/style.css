@@ -379,7 +379,7 @@ main {
     height: 170px;
     display: flex;
     align-items: flex-end;
-    gap: 13px;
+    gap: clamp(2px, 0.6vw, 7px);
     padding: 10px 5px 0;
     border-bottom: 1px solid var(--line);
     background: repeating-linear-gradient(
@@ -408,7 +408,7 @@ main {
 }
 
 .bar {
-    width: clamp(9px, 2vw, 22px);
+    width: clamp(5px, 1.8vw, 12px);
     border-radius: 5px 5px 1px 1px;
     background: linear-gradient(var(--cyan), #5d7cff);
 }
