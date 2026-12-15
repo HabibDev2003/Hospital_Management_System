@@ -296,7 +296,7 @@ const schema = {
             ["patientId", "Patient", "ref:patients", 1],
             ["amount", "Amount (AFN)", "number", 1],
             ["date", "Payment date", "date", 1],
-            ["method", "Payment method", "select", 1, ["Cash", "Card", "Bank Transfer"]],
+            ["method", "Payment method", "select", 1, ["Cash", "Card"]],
             ["status", "Payment status", "select", 1,
                 ["Paid", "Pending"]]
         ]
@@ -318,9 +318,9 @@ const schema = {
             ["amount", "Amount (AFN)", "number", 1],
             ["date", "Expense date", "date", 1],
             ["method", "Payment method", "select", 1,
-                ["Cash", "Card", "Bank transfer"]],
+                ["Cash", "Card", "Bank Transfer"]],
             ["status", "Payment status", "select", 1,
-                ["Paid", "Pending", "Failed"]],
+                ["Paid", "Pending"]],
             ["userId", "Recorded by user", "ref:users", 1]
         ]
     },
@@ -1476,7 +1476,9 @@ function go(page) {
 
     if (page === "profile") {
         const user = getCurrentAuthUser();
-        if (user) populateProfile(user);
+        if (user && String(user.userId) !== activeProfileUserId) {
+            populateProfile(user);
+        }
     }
 
     const mainContent = document.querySelector("#mainApp > main");
@@ -2146,14 +2148,76 @@ function getCurrentAuthUser() {
     }
 }
 
+let activeProfileUserId = null;
+let savedProfileData = null;
+let pendingProfilePhoto = null;
+let profilePhotoReadId = 0;
+let profilePhotoLoading = false;
+
+function profileDataStorageKey(userId) {
+    return `novax_profile_data_${userId}`;
+}
+
+function profilePhotoStorageKey(userId) {
+    return `novax_profile_photo_${userId}`;
+}
+
+function readProfileData(user) {
+    const fallback = {
+        fullName: user?.fullName || user?.username || "Staff member",
+        email: "",
+        phone: "",
+        photo: null
+    };
+    if (!user || user.userId == null) return fallback;
+
+    try {
+        const savedProfile = localStorage.getItem(profileDataStorageKey(user.userId));
+        const legacyPhoto = localStorage.getItem(profilePhotoStorageKey(user.userId));
+        if (savedProfile === null) {
+            return { ...fallback, photo: legacyPhoto };
+        }
+
+        const data = JSON.parse(savedProfile);
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+            throw new Error("Saved profile data has an invalid format.");
+        }
+
+        return {
+            fullName: typeof data.fullName === "string" && data.fullName.trim()
+                ? data.fullName.trim()
+                : fallback.fullName,
+            email: typeof data.email === "string" ? data.email : "",
+            phone: typeof data.phone === "string" ? data.phone : "",
+            photo: Object.prototype.hasOwnProperty.call(data, "photo")
+                ? data.photo
+                : legacyPhoto
+        };
+    } catch (error) {
+        console.error("Could not read saved profile details:", error);
+        toast("Could not load saved profile details.");
+        return fallback;
+    }
+}
+
 function updateUserAvatar(user) {
     const profileButton = $("userAvatar");
     const avatarMark = $("userAvatarMark");
     if (!profileButton || !avatarMark || !user) return;
 
-    const displayName = user.fullName || user.username || "Staff member";
+    const profileData = readProfileData(user);
+    const displayName = profileData.fullName || user.username || "Staff member";
     const displayRole = user.role || "Staff";
-    avatarMark.textContent = initials(displayName);
+    avatarMark.replaceChildren();
+    avatarMark.classList.toggle("has-photo", Boolean(profileData.photo));
+    if (profileData.photo) {
+        const image = document.createElement("img");
+        image.src = profileData.photo;
+        image.alt = "";
+        avatarMark.appendChild(image);
+    } else {
+        avatarMark.textContent = initials(displayName);
+    }
     $("userDisplayName").textContent = displayName;
     $("userDisplayRole").textContent = displayRole;
 
@@ -2167,8 +2231,15 @@ function updateUserAvatar(user) {
 function populateProfile(user) {
     if (!user) return;
 
-    const displayName = user.fullName || user.username || "Staff member";
+    profilePhotoReadId += 1;
+    profilePhotoLoading = false;
+    activeProfileUserId = String(user.userId);
+    savedProfileData = readProfileData(user);
+    pendingProfilePhoto = savedProfileData.photo;
+    const displayName = savedProfileData.fullName || user.username || "Staff member";
     $("profileName").value = displayName;
+    $("profilePhone").value = savedProfileData.phone;
+    $("profileEmail").value = savedProfileData.email;
     $("profileHeroName").textContent = displayName;
     $("profileHeroRole").textContent = user.role || "Staff";
 
@@ -2176,14 +2247,13 @@ function populateProfile(user) {
     $("profileUsername").textContent = user.username || "—";
     $("profileAccountId").textContent = String(user.userId || "—");
 
-    renderProfilePhoto(null, user.fullName || user.username);
-
-    $("profileSaveMessage").textContent =
-        "Your account information is managed by the hospital administrator.";
+    renderProfilePhoto(savedProfileData.photo, displayName);
+    renderProfilePhoto(savedProfileData.photo, displayName, $("profilePhotoDraftPreview"));
+    $("profilePhotoInput").value = "";
+    updateProfileDraftState();
 }
 
-function renderProfilePhoto(photo, name) {
-    const preview = $("profilePhotoPreview");
+function renderProfilePhoto(photo, name, preview = $("profilePhotoPreview")) {
     if (!preview) return;
 
     preview.replaceChildren();
@@ -2198,7 +2268,28 @@ function renderProfilePhoto(photo, name) {
     }
 }
 
+function updateProfileDraftState() {
+    if (!savedProfileData) return;
+
+    const changed = $("profileName").value.trim() !== savedProfileData.fullName
+        || $("profilePhone").value.trim() !== savedProfileData.phone
+        || $("profileEmail").value.trim() !== savedProfileData.email
+        || pendingProfilePhoto !== savedProfileData.photo;
+    $("profileSaveButton").disabled = !changed || profilePhotoLoading;
+    $("profileDiscardButton").disabled = !changed && !profilePhotoLoading;
+    $("profileSaveMessage").textContent = profilePhotoLoading
+        ? "Preparing your photo…"
+        : changed
+            ? "Unsaved changes — save to apply them."
+            : "Your profile is up to date.";
+}
+
 function endAuthenticatedSession() {
+    profilePhotoReadId += 1;
+    profilePhotoLoading = false;
+    activeProfileUserId = null;
+    savedProfileData = null;
+    pendingProfilePhoto = null;
     sessionStorage.removeItem(authSessionKey);
     fetch("/api/auth/logout", { method: "POST" }).catch(error => {
         console.error("Server logout failed:", error);
@@ -2216,15 +2307,164 @@ function endAuthenticatedSession() {
 
 $("userAvatar").addEventListener("click", () => go("profile"));
 
+$("profileForm").addEventListener("input", () => {
+    renderProfilePhoto(
+        pendingProfilePhoto,
+        $("profileName").value.trim() || savedProfileData?.fullName,
+        $("profilePhotoDraftPreview")
+    );
+    updateProfileDraftState();
+});
+
 $("profileForm").addEventListener("submit", event => {
     event.preventDefault();
 
-    $("profileSaveMessage").textContent =
-        "Profile changes must be managed by the hospital administrator.";
+    const user = getCurrentAuthUser();
+    if (!user || !savedProfileData || String(user.userId) !== activeProfileUserId) {
+        toast("Sign in again before saving profile changes.");
+        return;
+    }
+
+    if (profilePhotoLoading) return;
+
+    const profileData = {
+        fullName: $("profileName").value.trim(),
+        phone: $("profilePhone").value.trim(),
+        email: $("profileEmail").value.trim(),
+        photo: pendingProfilePhoto
+    };
+    if (!profileData.fullName) {
+        $("profileName").reportValidity();
+        return;
+    }
+
+    try {
+        localStorage.setItem(profileDataStorageKey(user.userId), JSON.stringify(profileData));
+    } catch (error) {
+        console.error("Could not save profile details:", error);
+        $("profileSaveMessage").textContent = "Could not save your profile. Try a smaller photo.";
+        toast("Could not save your profile changes.");
+        return;
+    }
+
+    savedProfileData = profileData;
+    pendingProfilePhoto = profileData.photo;
+    $("profileName").value = profileData.fullName;
+    $("profileHeroName").textContent = profileData.fullName;
+    renderProfilePhoto(profileData.photo, profileData.fullName);
+    renderProfilePhoto(profileData.photo, profileData.fullName, $("profilePhotoDraftPreview"));
+    updateUserAvatar(user);
+    updateProfileDraftState();
+    $("profileSaveMessage").textContent = "Profile changes saved in this browser.";
 });
 
-$("profilePhotoInput").disabled = true;
-$("removeProfilePhoto").disabled = true;
+$("profileDiscardButton").addEventListener("click", () => {
+    if (!savedProfileData) return;
+
+    profilePhotoReadId += 1;
+    profilePhotoLoading = false;
+    pendingProfilePhoto = savedProfileData.photo;
+    $("profileName").value = savedProfileData.fullName;
+    $("profilePhone").value = savedProfileData.phone;
+    $("profileEmail").value = savedProfileData.email;
+    $("profilePhotoInput").value = "";
+    renderProfilePhoto(savedProfileData.photo, savedProfileData.fullName, $("profilePhotoDraftPreview"));
+    updateProfileDraftState();
+});
+
+$("removeProfilePhoto").addEventListener("click", () => {
+    if (!savedProfileData) return;
+
+    profilePhotoReadId += 1;
+    profilePhotoLoading = false;
+    pendingProfilePhoto = null;
+    $("profilePhotoInput").value = "";
+    renderProfilePhoto(null, $("profileName").value.trim() || savedProfileData.fullName, $("profilePhotoDraftPreview"));
+    updateProfileDraftState();
+});
+
+$("profilePhotoInput").addEventListener("change", event => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+
+    const readId = ++profilePhotoReadId;
+    profilePhotoLoading = false;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        updateProfileDraftState();
+        toast("Please choose a JPG, PNG or WEBP image.");
+        return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        updateProfileDraftState();
+        toast("Image must be 5 MB or smaller.");
+        return;
+    }
+
+    profilePhotoLoading = true;
+    updateProfileDraftState();
+    const reader = new FileReader();
+
+    reader.onload = () => {
+        if (readId !== profilePhotoReadId) return;
+        if (typeof reader.result !== "string") {
+            profilePhotoLoading = false;
+            updateProfileDraftState();
+            toast("Could not read the selected image.");
+            return;
+        }
+
+        const sourceImage = new Image();
+        sourceImage.onload = () => {
+            if (readId !== profilePhotoReadId) return;
+            const maxSide = 512;
+            const scale = Math.min(1, maxSide / Math.max(sourceImage.width, sourceImage.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(sourceImage.width * scale));
+            canvas.height = Math.max(1, Math.round(sourceImage.height * scale));
+
+            const context = canvas.getContext("2d");
+            if (!context) {
+                profilePhotoLoading = false;
+                updateProfileDraftState();
+                toast("Could not prepare the selected photo.");
+                return;
+            }
+
+            try {
+                context.drawImage(sourceImage, 0, 0, canvas.width, canvas.height);
+                pendingProfilePhoto = canvas.toDataURL("image/jpeg", 0.82);
+            } catch (error) {
+                console.error("Could not prepare the selected photo:", error);
+                profilePhotoLoading = false;
+                updateProfileDraftState();
+                toast("Could not prepare the selected photo.");
+                return;
+            }
+            profilePhotoLoading = false;
+            renderProfilePhoto(
+                pendingProfilePhoto,
+                $("profileName").value.trim() || savedProfileData?.fullName,
+                $("profilePhotoDraftPreview")
+            );
+            updateProfileDraftState();
+        };
+        sourceImage.onerror = () => {
+            if (readId !== profilePhotoReadId) return;
+            profilePhotoLoading = false;
+            updateProfileDraftState();
+            toast("The selected image could not be opened.");
+        };
+        sourceImage.src = reader.result;
+    };
+    reader.onerror = () => {
+        if (readId !== profilePhotoReadId) return;
+        profilePhotoLoading = false;
+        updateProfileDraftState();
+        toast("Could not read the selected image.");
+    };
+    reader.readAsDataURL(file);
+});
 
 // Authentication tabs
 $("loginTab").addEventListener("click", () => setAuthMode("login"));

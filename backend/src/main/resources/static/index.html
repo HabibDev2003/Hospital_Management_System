@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Popal | Hospital Management System</title>
-    <link rel="stylesheet" href="style.css?v=sidebar-scroll-groups-1">
-    <script src="script.js?v=settings-fixed-scroll-1" defer></script>
+    <link rel="stylesheet" href="style.css?v=sidebar-divider-simple-1">
+    <script src="script.js?v=profile-save-gate-1" defer></script>
 </head>
 <body>
 <input id="hospitalLogoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
@@ -325,10 +325,11 @@
                         <div>
                             <div class="eyebrow">PERSONAL PROFILE</div>
                             <h2>Your identity</h2>
-                            <p class="sub">This information is shown with your Popal account.</p>
+                            <p class="sub">Update your name and contact details saved in this browser.</p>
                         </div>
                     </div>
                     <div class="profile-photo-area">
+                        <div class="profile-photo profile-photo-draft" id="profilePhotoDraftPreview" aria-label="Draft profile photo preview">NX</div>
                         <div class="profile-photo-actions">
                             <label class="btn primary" for="profilePhotoInput">↑ Upload photo</label>
                             <button class="btn" type="button" id="removeProfilePhoto">Remove photo</button>
@@ -338,13 +339,22 @@
                     </div>
                     <form id="profileForm" class="profile-form">
                         <div class="fields">
-                            <div class="field">
+                            <div class="field full">
                                 <label for="profileName">Full name</label>
-                                <input class="input" id="profileName" name="name" type="text" maxlength="80" required>
+                                <input class="input" id="profileName" name="name" type="text" maxlength="80" autocomplete="name" required>
+                            </div>
+                            <div class="field">
+                                <label for="profilePhone">Phone number</label>
+                                <input class="input" id="profilePhone" name="phone" type="tel" maxlength="32" autocomplete="tel">
+                            </div>
+                            <div class="field">
+                                <label for="profileEmail">Email address</label>
+                                <input class="input" id="profileEmail" name="email" type="email" maxlength="254" autocomplete="email">
                             </div>
                         </div>
                         <div class="profile-form-actions">
-                            <button class="btn primary" type="submit">Save profile changes</button>
+                            <button class="btn primary" id="profileSaveButton" type="submit">Save profile changes</button>
+                            <button class="btn" id="profileDiscardButton" type="button" disabled>Discard changes</button>
                             <span class="hint" id="profileSaveMessage" role="status" aria-live="polite"></span>
                         </div>
                     </form>
@@ -357,7 +367,7 @@
                     <div class="profile-detail"><span>Account type</span><b id="profileAccountType">—</b></div>
                     <div class="profile-detail"><span>Sign-in username</span><b id="profileUsername">—</b></div>
                     <div class="profile-detail"><span>Account ID</span><b id="profileAccountId">—</b></div>
-                    <div class="profile-note">Your profile details and picture are saved in Oracle Datab, alongside your Popal account.</div>
+                    <div class="profile-note">Profile details and photos are saved in this browser when you save them.</div>
                     <button class="btn danger profile-signout" id="profileSignOutButton" type="button">
                         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
                         Sign out

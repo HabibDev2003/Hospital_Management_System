@@ -246,36 +246,10 @@ button:hover {
 }
 
 .sidebar-nav-divider {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 8px;
-    margin: 11px 8px 7px;
-}
-
-.sidebar-nav-divider::before,
-.sidebar-nav-divider::after {
-    content: "";
-    flex: 1;
     height: 1px;
-}
-
-.sidebar-nav-divider::before {
-    background: linear-gradient(90deg, transparent, var(--cyan));
-}
-
-.sidebar-nav-divider::after {
-    background: linear-gradient(90deg, var(--violet), transparent);
-}
-
-.sidebar-nav-divider span {
-    width: 6px;
-    height: 6px;
-    flex: 0 0 6px;
-    border: 1px solid var(--cyan);
-    background: var(--bg);
-    box-shadow: 0 0 8px #4de4f088;
-    transform: rotate(45deg);
+    flex: 0 0 auto;
+    margin: 11px 8px 7px;
+    background: var(--line);
 }
 
 .nav-settings-section { margin-top: auto; padding: 11px 8px 8px; border: 1px solid var(--line); border-radius: 15px; background: linear-gradient(145deg, #121c30, #0d1424); }
@@ -1651,12 +1625,20 @@ main::-webkit-scrollbar-thumb:hover {
     box-shadow: 0 12px 32px #4de4f01c;
 }
 .profile-photo img { width: 100%; height: 100%; object-fit: cover; }
+.profile-photo.profile-photo-draft {
+    width: 64px;
+    height: 64px;
+    flex-basis: 64px;
+    border-radius: 18px;
+    font-size: 20px;
+}
 .profile-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
 .profile-photo-actions label { cursor: pointer; }
 .profile-photo-actions small { flex-basis: 100%; color: var(--muted); font-size: 10px; }
 .profile-form .fields { margin-top: 4px; }
 .profile-form .input { min-width: 0; }
 .profile-form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.profile-form-actions button:disabled { opacity: .5; cursor: not-allowed; }
 .profile-account-card { display: flex; flex-direction: column; padding: 15px; }
 .profile-account-card h2 { margin-bottom: 12px; }
 .profile-signout { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; margin-top: auto; }
