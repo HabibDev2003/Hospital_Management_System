@@ -2172,7 +2172,8 @@ function populateProfile(user) {
     $("profileHeroName").textContent = displayName;
     $("profileHeroRole").textContent = user.role || "Staff";
 
-    $("profileCreatedAt").textContent = "Oracle staff account";
+    $("profileAccountType").textContent = "Staff account";
+    $("profileUsername").textContent = user.username || "—";
     $("profileAccountId").textContent = String(user.userId || "—");
 
     renderProfilePhoto(null, user.fullName || user.username);
