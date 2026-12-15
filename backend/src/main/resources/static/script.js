@@ -1082,21 +1082,7 @@ document.addEventListener("input", event => {
     }
 });
 
-$("globalSearch").addEventListener("input", event => {
-    const input = document.querySelector(
-        "#page-" + currentPage + " .local-search"
-    );
 
-    if (input) {
-        input.value = event.target.value;
-        filterTable(input);
-    } else if (currentPage === "dashboard") {
-        [...$("dashAppointments").rows].forEach(row => {
-            row.style.display = row.innerText.toLowerCase()
-                .includes(event.target.value.toLowerCase()) ? "" : "none";
-        });
-    }
-});
 
 function optionsFor(bucket) {
     return (db[bucket] || []).map(item => ({

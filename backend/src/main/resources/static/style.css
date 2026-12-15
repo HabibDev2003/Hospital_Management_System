@@ -1282,3 +1282,81 @@ main::-webkit-scrollbar-thumb:hover {
     .profile-photo { width: 82px; height: 82px; flex-basis: 82px; border-radius: 23px; }
     .profile-photo-actions { flex-direction: column; align-items: flex-start; }
 }
+
+
+/* NOVAX FIX — Scroll only inside management tables */
+@media (min-width: 701px) {
+
+    html:has(#dataPages > .page.active),
+    body:has(#dataPages > .page.active) {
+        height: 100%;
+        overflow: hidden;
+    }
+
+    #mainApp {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    #mainApp > main {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    #mainApp > main > .top {
+        flex: 0 0 auto;
+    }
+
+    #dataPages {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 0;
+        height: 0;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    #dataPages > .page.active {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 0;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    #dataPages > .page.active > .intro {
+        flex: 0 0 auto;
+    }
+
+    #dataPages > .page.active > .tablepanel {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 0;
+        height: 0;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    #dataPages > .page.active > .tablepanel > .panelhead {
+        flex: 0 0 auto;
+    }
+
+    #dataPages > .page.active .tablewrap {
+        flex: 1 1 0;
+        height: 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: auto;
+    }
+
+    #mainApp main:has(#dataPages > .page.active) > .footer {
+        display: none;
+    }
+}
