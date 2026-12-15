@@ -3,9 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>NovaX | Hospital Management System</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="script.js?v=role-selector-2" defer></script>
+    <title>Popal | Hospital Management System</title>
+    <link rel="stylesheet" href="style.css?v=theme-toggle-2">
+    <script src="script.js?v=popal-brand-1" defer></script>
 </head>
 <body>
 
@@ -15,8 +15,8 @@
     <div class="auth-shell">
         <section class="auth-showcase">
             <div class="auth-brand">
-                <div class="logo">N</div>
-                <div><b>NovaX</b><small>HOSPITAL OS</small></div>
+                <div class="logo">P</div>
+                <div><b>Popal</b><small>HOSPITAL OS</small></div>
             </div>
             <div class="auth-showcase-copy">
                 <span class="auth-kicker"><span class="pulse-dot"></span> THE FUTURE OF CARE MANAGEMENT</span>
@@ -27,15 +27,16 @@
                 <div class="auth-feature"><span>✦</span><div><b>One connected workspace</b><small>Patients, teams and operations together</small></div></div>
                 <div class="auth-feature"><span>◈</span><div><b>Designed for clarity</b><small>Thoughtful tools for everyday workflows</small></div></div>
             </div>
-            <div class="auth-showcase-foot">NOVAX HOSPITAL OS <span>•</span> YOUR WORKSPACE, REIMAGINED</div>
+            <div class="auth-showcase-foot">POPAL HOSPITAL OS <span>•</span> YOUR WORKSPACE, REIMAGINED</div>
         </section>
 
         <section class="auth-panel">
+            <button class="btn theme-toggle auth-theme-toggle" type="button" data-theme-toggle>☀ Light mode</button>
             <div class="auth-mobile-brand">
-                <div class="logo">N</div><b>NovaX</b>
+                <div class="logo">P</div><b>Popal</b>
             </div>
             <div class="auth-heading">
-                <span class="auth-kicker">WELCOME TO NOVAX</span>
+                <span class="auth-kicker">WELCOME TO POPAL</span>
                 <h2 id="authTitle">Welcome back</h2>
                 <p id="authSubtitle">Sign in to continue to your hospital workspace.</p>
             </div>
@@ -67,7 +68,7 @@
                     <span>Password</span>
                     <div class="auth-input-wrap"><span>⌑</span><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required><button class="password-toggle" type="button" data-toggle-password="loginPassword" aria-label="Show password">◉</button></div>
                 </label>
-                <button class="auth-submit" type="submit"><span>Sign in to NovaX</span><b>→</b></button>
+                <button class="auth-submit" type="submit"><span>Sign in to Popal</span><b>→</b></button>
              
             </form>
 
@@ -102,7 +103,7 @@
             </form>
 
             <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
-            <div class="auth-security"><span>◇</span> Staff accounts are securely managed by NovaX.</div>
+            <div class="auth-security"><span>◇</span> Staff accounts are securely managed by Popal.</div>
         </section>
     </div>
 </div>
@@ -110,8 +111,8 @@
 <div class="app" id="mainApp">
     <aside class="side">
         <div class="brand">
-            <div class="logo">N</div>
-            <div><b>NovaX</b><small>HOSPITAL OS</small></div>
+            <div class="logo">P</div>
+            <div><b>Popal</b><small>HOSPITAL OS</small></div>
         </div>
 
         <div>
@@ -133,7 +134,7 @@
         </div>
 
         <div class="side-note">
-            <div class="live">NovaX is active</div>
+            <div class="live">Popal is active</div>
             Records are saved in Oracle 19c using API controller.
             Oracle 19c database connection is configured.
         </div>
@@ -143,6 +144,7 @@
         <div class="top">
             <div class="crumb">Workspace / <b id="crumb">Dashboard</b></div>
             <div class="topright">
+                <button class="btn theme-toggle" type="button" data-theme-toggle>☀ Light mode</button>
                 <button class="avatar avatar-button" id="userAvatar" type="button" title="Open my profile" aria-label="Open my profile">NX</button>
                 <button class="btn logout-btn" id="logoutButton" type="button" title="Sign out">↪ <span>Sign out</span></button>
             </div>
@@ -152,7 +154,7 @@
             <div class="welcome">
                 <div>
                     <div class="eyebrow">Hospital operations · overview</div>
-                    <h1>Welcome to <span class="gradient">NovaX</span></h1>
+                    <h1>Welcome to <span class="gradient">POPAL-HMS</span></h1>
                     <p>One modern workspace for patient care, clinical teams, appointments and hospital operations.</p>
                 </div>
                 <button class="btn primary" onclick="go('appointments');openForm('appointments')">
@@ -271,7 +273,7 @@
                         <div>
                             <div class="eyebrow">PERSONAL PROFILE</div>
                             <h2>Your identity</h2>
-                            <p class="sub">This information is shown with your NovaX account.</p>
+                            <p class="sub">This information is shown with your Popal account.</p>
                         </div>
                     </div>
                     <div class="profile-photo-area">
@@ -303,12 +305,12 @@
                     <div class="profile-detail"><span>Account status</span><b><i class="profile-status-dot"></i> Active</b></div>
                     <div class="profile-detail"><span>Member since</span><b id="profileCreatedAt">—</b></div>
                     <div class="profile-detail"><span>Account ID</span><b id="profileAccountId">—</b></div>
-                    <div class="profile-note">Your profile details and picture are saved in Oracle Datab, alongside your NovaX account.</div>
+                    <div class="profile-note">Your profile details and picture are saved in Oracle Datab, alongside your Popal account.</div>
                 </aside>
             </div>
         </section>
 
-        <div class="footer">NOVAX HOSPITAL OS · Connected to Oracle Database</div>
+        <div class="footer">POPAL HOSPITAL OS · Connected to Oracle Database</div>
     </main>
 </div>
 
@@ -316,7 +318,7 @@
     <div class="modalbox">
         <div class="panelhead">
             <div>
-                <div class="eyebrow">NovaX record manager</div>
+                <div class="eyebrow">Popal record manager</div>
                 <h2 id="modalTitle" style="margin-top:6px">Add record</h2>
             </div>
             <button class="btn" type="button" onclick="closeForm()">✕ Close</button>

@@ -1,5 +1,31 @@
 "use strict";
 
+const themeStorageKey = "novax_theme";
+
+function setTheme(theme) {
+    const activeTheme = theme === "light" ? "light" : "dark";
+    document.documentElement.dataset.theme = activeTheme;
+    localStorage.setItem(themeStorageKey, activeTheme);
+
+    document.querySelectorAll("[data-theme-toggle]").forEach(button => {
+        const nextTheme = activeTheme === "dark" ? "light" : "dark";
+        button.textContent = nextTheme === "light"
+            ? "☀ Light mode"
+            : "☾ Dark mode";
+        button.setAttribute("aria-label", "Switch to " + nextTheme + " mode");
+        button.title = "Switch to " + nextTheme + " mode";
+    });
+}
+
+setTheme(localStorage.getItem(themeStorageKey) || "dark");
+document.querySelectorAll("[data-theme-toggle]").forEach(button => {
+    button.addEventListener("click", () => {
+        const nextTheme =
+            document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        setTheme(nextTheme);
+    });
+});
+
 function localDateString(date = new Date()) {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -731,7 +757,7 @@ function buildPages() {
         <section class="page" id="page-${key}">
             <div class="intro">
                 <div>
-                    <div class="eyebrow">NovaX · Record management</div>
+                    <div class="eyebrow">Popal · Record management</div>
                     <h1>${config.title}</h1>
                     <p>${description(key)}</p>
                 </div>
@@ -2203,19 +2229,19 @@ $("modal").addEventListener("click", event => {
 
 
 /* =========================================================
-   NovaX Authentication
+   Popal Authentication
    Browser-only demo authentication; production requires a
    trusted server, database, HTTPS and server-side sessions.
    ========================================================= */
 
 /* =========================================================
-   NovaX Authentication
+   Popal Authentication
    Oracle-based staff login
    ========================================================= */
 
 
 /* =========================================================
-   NovaX Authentication
+   Popal Authentication
    Oracle-based staff login and registration
    ========================================================= */
 
@@ -2246,7 +2272,7 @@ function setAuthMode(mode = "login") {
 
     $("authSubtitle").textContent = isLogin
         ? "Sign in to continue to your hospital workspace."
-        : "Register your staff account to access NovaX.";
+        : "Register your staff account to access Popal.";
 
     showAuthMessage("");
 }
@@ -2526,7 +2552,7 @@ if ($("registerForm")) {
 
         event.target.reset();
 
-        toast("Welcome to NovaX, " + result.username + "!");
+        toast("Welcome to Popal, " + result.username + "!");
 
     } catch (error) {
         showAuthMessage(
