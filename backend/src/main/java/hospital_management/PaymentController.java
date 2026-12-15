@@ -66,6 +66,9 @@ public class PaymentController {
     // POST new payment
     @PostMapping
     public String add(@RequestBody PaymentRequest payment) {
+        DateTimeRules.validateNotAfterToday(
+            payment.paymentDate(), "Payment date"
+        );
         jdbc.update(
             "INSERT INTO Payment (Payment_ID, Patient_ID, Amount, Payment_Date, Payment_Method, Payment_Status) VALUES (?, ?, ?, ?, ?, ?)",
             payment.paymentId(),
@@ -85,6 +88,9 @@ public class PaymentController {
         @PathVariable int id,
         @RequestBody PaymentRequest payment
     ) {
+        DateTimeRules.validateNotAfterToday(
+            payment.paymentDate(), "Payment date"
+        );
         int rows = jdbc.update(
             "UPDATE Payment SET Patient_ID = ?, Amount = ?, Payment_Date = ?, Payment_Method = ?, Payment_Status = ? WHERE Payment_ID = ?",
             payment.patientId(),

@@ -1,6 +1,13 @@
 "use strict";
 
-const today = new Date().toISOString().slice(0, 10);
+function localDateString(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+const today = localDateString();
 
 const schema = {
     patients: {
@@ -998,6 +1005,56 @@ document.addEventListener("input", event => {
     }
 });
 
+function updateAppointmentDateConstraints() {
+    const dateInput = $("fields").querySelector('[name="date"]');
+    const timeInput = $("fields").querySelector('[name="time"]');
+    const statusInput = $("fields").querySelector('[name="status"]');
+    if (!dateInput || !timeInput || !statusInput) return;
+
+    dateInput.removeAttribute("min");
+    dateInput.removeAttribute("max");
+    timeInput.removeAttribute("min");
+    timeInput.removeAttribute("max");
+
+    const now = new Date();
+    const todayDate = localDateString(now);
+    if (statusInput.value === "Scheduled") {
+        dateInput.min = todayDate;
+        if (dateInput.value === todayDate) {
+            const earliest = new Date(now);
+            if (earliest.getSeconds() || earliest.getMilliseconds()) {
+                earliest.setMinutes(earliest.getMinutes() + 1);
+            }
+            timeInput.min =
+                String(earliest.getHours()).padStart(2, "0") + ":" +
+                String(earliest.getMinutes()).padStart(2, "0");
+        }
+    } else if (statusInput.value === "Completed") {
+        dateInput.max = todayDate;
+        if (dateInput.value === todayDate) {
+            timeInput.max =
+                String(now.getHours()).padStart(2, "0") + ":" +
+                String(now.getMinutes()).padStart(2, "0");
+        }
+    }
+}
+
+function appointmentDateRuleError(date, time, status) {
+    const appointmentAt = new Date(`${date}T${time}`);
+    if (Number.isNaN(appointmentAt.getTime())) {
+        return "Enter a valid appointment date and time.";
+    }
+
+    const now = new Date();
+    if (status === "Scheduled" && appointmentAt < now) {
+        return "A scheduled appointment cannot be in the past.";
+    }
+    if (status === "Completed" && appointmentAt > now) {
+        return "An appointment cannot be completed before its date and time.";
+    }
+    return "";
+}
+
 function optionsFor(bucket) {
     return (db[bucket] || []).map(item => ({
         value: item.id,
@@ -1060,11 +1117,19 @@ function openForm(key, id = null) {
                     `).join("")}
                 </select>`;
         } else {
+            const dateHasNoFutureLimit =
+                (key === "patients" && name === "dob") ||
+                (["prescriptions", "payments", "expenses"].includes(key)
+                    && name === "date");
+            const dateLimit = type === "date" && dateHasNoFutureLimit
+                ? `max="${localDateString()}"`
+                : "";
             control = `
                 <input class="input" name="${name}" type="${type}"
                     value="${isPassword ? "" : esc(value)}"
                     ${isPassword && id !== null ? 'placeholder="Leave blank to keep current password"' : ""}
                     ${type === "number" ? 'min="0" step="any"' : ""}
+                    ${dateLimit}
                     ${isRequired ? "required" : ""}>`;
         }
 
@@ -1086,6 +1151,14 @@ function openForm(key, id = null) {
         };
         roleField.addEventListener("change", updateDoctorField);
         updateDoctorField();
+    }
+
+    if (key === "appointments" && !doctorStatusEdit) {
+        const dateInput = $("fields").querySelector('[name="date"]');
+        const statusInput = $("fields").querySelector('[name="status"]');
+        dateInput.addEventListener("change", updateAppointmentDateConstraints);
+        statusInput.addEventListener("change", updateAppointmentDateConstraints);
+        updateAppointmentDateConstraints();
     }
 
     $("modal").classList.add("show");
@@ -1586,6 +1659,19 @@ $("recordForm").addEventListener("submit", async event => {
 
         if (type === "number" && Number(record[name]) < 0) {
             toast(label + " cannot be negative.");
+            return;
+        }
+    }
+
+    if (key === "appointments") {
+        const appointment = doctorStatusEdit
+            ? get("appointments", editing.id)
+            : record;
+        const message = appointmentDateRuleError(
+            appointment.date, appointment.time, record.status
+        );
+        if (message) {
+            toast(message);
             return;
         }
     }

@@ -70,6 +70,9 @@ public class PrescriptionController {
         @RequestBody PrescriptionRequest prescription,
         HttpSession session
     ) {
+        DateTimeRules.validateNotAfterToday(
+            prescription.prescriptionDate(), "Prescription date"
+        );
         int doctorId = isDoctor(session)
             ? doctorId(session)
             : prescription.doctorId();
@@ -100,6 +103,9 @@ public class PrescriptionController {
         @RequestBody PrescriptionRequest prescription,
         HttpSession session
     ) {
+        DateTimeRules.validateNotAfterToday(
+            prescription.prescriptionDate(), "Prescription date"
+        );
         if (isDoctor(session)) {
             int doctorId = doctorId(session);
             requireOwnPrescription(id, doctorId);

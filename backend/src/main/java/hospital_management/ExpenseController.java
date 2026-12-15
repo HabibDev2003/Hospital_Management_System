@@ -70,6 +70,9 @@ public class ExpenseController {
     // POST new expense
     @PostMapping
     public String add(@RequestBody ExpenseRequest expense) {
+        DateTimeRules.validateNotAfterToday(
+            expense.expenseDate(), "Expense date"
+        );
         jdbc.update(
             "INSERT INTO Expense (Expense_ID, Expense_Category, Description, Amount, Expense_Date, Payment_Method, Payment_Status, User_ID) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             expense.expenseId(),
@@ -91,6 +94,9 @@ public class ExpenseController {
         @PathVariable int id,
         @RequestBody ExpenseRequest expense
     ) {
+        DateTimeRules.validateNotAfterToday(
+            expense.expenseDate(), "Expense date"
+        );
         int rows = jdbc.update(
             "UPDATE Expense SET Expense_Category = ?, Description = ?, Amount = ?, Expense_Date = ?, Payment_Method = ?, Payment_Status = ?, User_ID = ? WHERE Expense_ID = ?",
             expense.expenseCategory(),

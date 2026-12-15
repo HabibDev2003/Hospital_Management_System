@@ -2,6 +2,7 @@
 package hospital_management;
 
 import java.sql.Date;
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.servlet.http.HttpSession;
@@ -69,6 +70,11 @@ public class AppointmentController {
     public String addAppointment(
         @RequestBody AppointmentRequest appointment
     ) {
+        String status = DateTimeRules.validateAppointment(
+            appointment.appointmentDate(),
+            appointment.appointmentTime(),
+            appointment.status()
+        );
         jdbc.update(
             "INSERT INTO Appointment (Appointment_ID, Patient_ID, Doctor_ID, Appointment_Date, Appointment_Time, Status) VALUES (?, ?, ?, ?, ?, ?)",
             appointment.appointmentId(),
@@ -76,7 +82,7 @@ public class AppointmentController {
             appointment.doctorId(),
             Date.valueOf(appointment.appointmentDate()),
             appointment.appointmentTime(),
-            appointment.status()
+            status
         );
 
         return "Appointment added successfully";
@@ -90,16 +96,33 @@ public class AppointmentController {
         HttpSession session
     ) {
         if (isDoctor(session)) {
-            if (appointment.status() == null) {
+            int doctorId = doctorId(session);
+            List<AppointmentSlot> appointments = jdbc.query(
+                "SELECT Appointment_Date, Appointment_Time FROM Appointment " +
+                "WHERE Appointment_ID = ? AND Doctor_ID = ?",
+                (rs, rowNum) -> new AppointmentSlot(
+                    rs.getDate("APPOINTMENT_DATE").toLocalDate(),
+                    rs.getString("APPOINTMENT_TIME")
+                ),
+                id,
+                doctorId
+            );
+            if (appointments.isEmpty()) {
                 throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Appointment status is required."
+                    HttpStatus.NOT_FOUND, "Appointment not found"
                 );
             }
+            AppointmentSlot appointmentSlot = appointments.get(0);
+            String status = DateTimeRules.validateAppointment(
+                appointmentSlot.appointmentDate(),
+                appointmentSlot.appointmentTime(),
+                appointment.status()
+            );
             int rows = jdbc.update(
                 "UPDATE Appointment SET Status = ? WHERE Appointment_ID = ? AND Doctor_ID = ?",
-                appointment.status(),
+                status,
                 id,
-                doctorId(session)
+                doctorId
             );
             if (rows == 0) {
                 throw new ResponseStatusException(
@@ -109,13 +132,18 @@ public class AppointmentController {
             return "Appointment status updated successfully";
         }
 
+        String status = DateTimeRules.validateAppointment(
+            appointment.appointmentDate(),
+            appointment.appointmentTime(),
+            appointment.status()
+        );
         int rows = jdbc.update(
             "UPDATE Appointment SET Patient_ID = ?, Doctor_ID = ?, Appointment_Date = ?, Appointment_Time = ?, Status = ? WHERE Appointment_ID = ?",
             appointment.patientId(),
             appointment.doctorId(),
             Date.valueOf(appointment.appointmentDate()),
             appointment.appointmentTime(),
-            appointment.status(),
+            status,
             id
         );
 
@@ -151,7 +179,9 @@ public class AppointmentController {
             rs.getInt("PATIENT_ID"),
             rs.getInt("DOCTOR_ID"),
             rs.getDate("APPOINTMENT_DATE").toLocalDate(),
-            rs.getString("APPOINTMENT_TIME"),
+            DateTimeRules.formatAppointmentTime(
+                rs.getString("APPOINTMENT_TIME")
+            ),
             rs.getString("STATUS")
         );
     }
@@ -169,6 +199,11 @@ public class AppointmentController {
             HttpStatus.FORBIDDEN, "Doctor account has no linked doctor record."
         );
     }
+
+    private record AppointmentSlot(
+        LocalDate appointmentDate,
+        String appointmentTime
+    ) {}
 
     // Appointment response
     public record Appointment(
