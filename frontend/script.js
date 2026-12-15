@@ -2,9 +2,9 @@
 
 const themeStorageKey = "novax_theme";
 const hospitalLogoStorageKey = "novax_hospital_logo";
+let pendingHospitalLogo = localStorage.getItem(hospitalLogoStorageKey);
 
-function applyHospitalLogo() {
-    const savedLogo = localStorage.getItem(hospitalLogoStorageKey);
+function applyHospitalLogo(savedLogo = localStorage.getItem(hospitalLogoStorageKey)) {
     document.querySelectorAll("[data-logo-upload]").forEach(button => {
         button.replaceChildren();
         if (!savedLogo) {
@@ -58,8 +58,15 @@ document.getElementById("hospitalLogoInput").addEventListener("change", event =>
             context.drawImage(sourceImage, (size - width) / 2, (size - height) / 2, width, height);
 
             const logo = canvas.toDataURL("image/jpeg", 0.88);
-            localStorage.setItem(hospitalLogoStorageKey, logo);
-            applyHospitalLogo();
+            const app = document.getElementById("mainApp");
+            if (app && !app.classList.contains("app-locked")) {
+                pendingHospitalLogo = logo;
+                updateSettingsStatus();
+            } else {
+                localStorage.setItem(hospitalLogoStorageKey, logo);
+                pendingHospitalLogo = logo;
+                applyHospitalLogo(logo);
+            }
         };
         sourceImage.onerror = () => alert("The selected image could not be opened.");
         sourceImage.src = reader.result;
@@ -97,8 +104,8 @@ const defaultSettings = {
     theme: "dark",
     accent: "cyan",
     timeFormat: "24",
-    startPage: "dashboard",
     activityRange: "12",
+    cashFlowRange: "12",
     confirmDeletes: true
 };
 
@@ -107,6 +114,7 @@ function getWorkspaceSettings() {
         const savedSettings = JSON.parse(localStorage.getItem(settingsStorageKey) || "{}");
         if (savedSettings && typeof savedSettings === "object") {
             delete savedSettings.dateFormat;
+            delete savedSettings.startPage;
         }
         return { ...defaultSettings, ...savedSettings };
     } catch (error) {
@@ -116,6 +124,38 @@ function getWorkspaceSettings() {
 
 function saveWorkspaceSettings(settings) {
     localStorage.setItem(settingsStorageKey, JSON.stringify(settings));
+}
+
+function syncWorkspaceSettingsControls(settings) {
+    const themeSelect = $("settingTheme");
+    if (themeSelect) themeSelect.value = settings.theme;
+    const timeFormat = $("settingTimeFormat");
+    if (timeFormat) timeFormat.value = settings.timeFormat;
+
+    const activityRange = settings.activityRange === "6" ? 6 : 12;
+    const activityRangeSelect = $("settingActivityRange");
+    if (activityRangeSelect) activityRangeSelect.value = String(activityRange);
+    const activityRangeDescription = $("settingActivityRangeDescription");
+    if (activityRangeDescription) {
+        activityRangeDescription.textContent =
+            `${activityRange}-month illustrative chart · sample activity, not live reporting`;
+    }
+
+    const cashFlowRange = settings.cashFlowRange === "6" ? 6 : 12;
+    const cashFlowRangeSelect = $("settingCashFlowRange");
+    if (cashFlowRangeSelect) cashFlowRangeSelect.value = String(cashFlowRange);
+    const cashFlowRangeDescription = $("settingCashFlowRangeDescription");
+    if (cashFlowRangeDescription) {
+        cashFlowRangeDescription.textContent =
+            `Paid payments vs paid expenses · Last ${cashFlowRange} months · AFN`;
+    }
+
+    const confirmDeletes = $("settingConfirmDeletes");
+    if (confirmDeletes) confirmDeletes.value = String(settings.confirmDeletes !== false);
+    document.querySelectorAll(".accent-options button").forEach(button => {
+        button.classList.toggle("active", button.dataset.accent === settings.accent);
+        button.setAttribute("aria-pressed", String(button.dataset.accent === settings.accent));
+    });
 }
 
 function applyWorkspaceSettings(settings) {
@@ -145,31 +185,18 @@ function applyWorkspaceSettings(settings) {
     document.documentElement.style.setProperty("--violet", accent[1]);
     document.documentElement.style.setProperty("--pink", accent[2]);
 
-    const themeSelect = $("settingTheme");
-    if (themeSelect) themeSelect.value = settings.theme;
-    const timeFormat = $("settingTimeFormat");
-    if (timeFormat) timeFormat.value = settings.timeFormat;
-    const startPage = $("settingStartPage");
-    if (startPage) startPage.value = settings.startPage;
+    syncWorkspaceSettingsControls(settings);
     const activityRange = settings.activityRange === "6" ? 6 : 12;
-    const activityRangeSelect = $("settingActivityRange");
-    if (activityRangeSelect) activityRangeSelect.value = String(activityRange);
     const monthColumns = [...document.querySelectorAll(".bars .barcol")];
     monthColumns.forEach((column, index) => {
         column.hidden = index < monthColumns.length - activityRange;
     });
     const chartSubtitle = document.querySelector(".bars")?.closest(".panel")?.querySelector(".panelhead .sub");
     if (chartSubtitle) {
-        chartSubtitle.textContent = `${activityRange}-month illustrative chart · sample activity, not live reporting`;
+        chartSubtitle.textContent =
+            `${activityRange}-month illustrative chart · sample activity, not live reporting`;
     }
     if (window.novaxAppInitialized) renderDashboardTrend();
-    const confirmDeletes = $("settingConfirmDeletes");
-    if (confirmDeletes) confirmDeletes.value = String(settings.confirmDeletes !== false);
-
-    document.querySelectorAll(".accent-options button").forEach(button => {
-        button.classList.toggle("active", button.dataset.accent === settings.accent);
-        button.setAttribute("aria-pressed", String(button.dataset.accent === settings.accent));
-    });
 }
 
 function localDateString(date = new Date()) {
@@ -381,15 +408,17 @@ let workspaceSettings = getWorkspaceSettings();
 let pendingWorkspaceSettings = { ...workspaceSettings };
 
 function settingsAreDirty() {
-    return Object.keys(defaultSettings).some(key =>
-        pendingWorkspaceSettings[key] !== workspaceSettings[key]
-    );
+    return pendingHospitalLogo !== localStorage.getItem(hospitalLogoStorageKey) ||
+        Object.keys(defaultSettings).some(key =>
+            pendingWorkspaceSettings[key] !== workspaceSettings[key]
+        );
 }
 
 function updateSettingsStatus() {
     const status = $("settingsStatus");
     const statusText = $("settingsStatusText");
     const saveButton = $("saveSettings");
+    const cancelButton = $("cancelSettings");
     const isDirty = settingsAreDirty();
 
     if (status) status.classList.toggle("unsaved", isDirty);
@@ -397,21 +426,37 @@ function updateSettingsStatus() {
         ? "Unsaved changes"
         : "Preferences saved locally";
     if (saveButton) saveButton.disabled = !isDirty;
+    if (cancelButton) cancelButton.disabled = !isDirty;
 }
 
 function updateWorkspaceSetting(key, value) {
     pendingWorkspaceSettings = { ...pendingWorkspaceSettings, [key]: value };
-    applyWorkspaceSettings(pendingWorkspaceSettings);
+    syncWorkspaceSettingsControls(pendingWorkspaceSettings);
     updateSettingsStatus();
 }
 
 function savePendingWorkspaceSettings() {
     workspaceSettings = { ...pendingWorkspaceSettings };
     saveWorkspaceSettings(workspaceSettings);
+    if (pendingHospitalLogo === null) {
+        localStorage.removeItem(hospitalLogoStorageKey);
+    } else {
+        localStorage.setItem(hospitalLogoStorageKey, pendingHospitalLogo);
+    }
+    applyHospitalLogo(pendingHospitalLogo);
     applyWorkspaceSettings(workspaceSettings);
     updateSettingsStatus();
     if (window.novaxAppInitialized) render();
     toast("Settings saved.");
+}
+
+function cancelPendingWorkspaceSettings() {
+    pendingWorkspaceSettings = { ...workspaceSettings };
+    pendingHospitalLogo = localStorage.getItem(hospitalLogoStorageKey);
+    applyHospitalLogo(pendingHospitalLogo);
+    applyWorkspaceSettings(workspaceSettings);
+    updateSettingsStatus();
+    toast("Unsaved changes discarded.");
 }
 
 applyWorkspaceSettings(workspaceSettings);
@@ -425,22 +470,20 @@ document.querySelectorAll(".accent-options button").forEach(button => {
 
 $("changeHospitalLogo")?.addEventListener("click", () => $("hospitalLogoInput").click());
 $("resetHospitalLogo")?.addEventListener("click", () => {
-    localStorage.removeItem(hospitalLogoStorageKey);
-    applyHospitalLogo();
-    toast("Hospital logo restored.");
+    pendingHospitalLogo = null;
+    updateSettingsStatus();
+    toast("Default logo selected. Save changes to apply.");
 });
 
 $("resetSettings")?.addEventListener("click", () => {
-    workspaceSettings = { ...defaultSettings };
     pendingWorkspaceSettings = { ...defaultSettings };
-    saveWorkspaceSettings(workspaceSettings);
-    applyWorkspaceSettings(workspaceSettings);
+    syncWorkspaceSettingsControls(pendingWorkspaceSettings);
     updateSettingsStatus();
-    if (window.novaxAppInitialized) render();
-    toast("Workspace settings restored.");
+    toast("Default preferences selected. Save changes to apply.");
 });
 
 $("saveSettings")?.addEventListener("click", savePendingWorkspaceSettings);
+$("cancelSettings")?.addEventListener("click", cancelPendingWorkspaceSettings);
 
 document.querySelectorAll("[data-theme-toggle]").forEach(button => {
     button.addEventListener("click", () => {
@@ -448,18 +491,23 @@ document.querySelectorAll("[data-theme-toggle]").forEach(button => {
         workspaceSettings = { ...workspaceSettings, theme };
         pendingWorkspaceSettings = { ...pendingWorkspaceSettings, theme };
         saveWorkspaceSettings(workspaceSettings);
-        applyWorkspaceSettings(pendingWorkspaceSettings);
+        applyWorkspaceSettings(workspaceSettings);
+        syncWorkspaceSettingsControls(pendingWorkspaceSettings);
         updateSettingsStatus();
     });
 });
 
 $("settingTimeFormat")?.addEventListener("change", event => updateWorkspaceSetting("timeFormat", event.target.value));
-$("settingStartPage")?.addEventListener("change", event => updateWorkspaceSetting("startPage", event.target.value));
 $("settingActivityRange")?.addEventListener("change", event => updateWorkspaceSetting("activityRange", event.target.value));
+$("settingCashFlowRange")?.addEventListener("change", event => updateWorkspaceSetting("cashFlowRange", event.target.value));
 $("settingConfirmDeletes")?.addEventListener("change", event => updateWorkspaceSetting("confirmDeletes", event.target.value === "true"));
 
 window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => {
-    if (workspaceSettings.theme === "system") applyWorkspaceSettings(workspaceSettings);
+    if (workspaceSettings.theme === "system") {
+        const pendingSettings = { ...pendingWorkspaceSettings };
+        applyWorkspaceSettings(workspaceSettings);
+        syncWorkspaceSettingsControls(pendingSettings);
+    }
 });
 
 const esc = value =>
@@ -499,6 +547,11 @@ function formatSystemTime(time) {
         return `${hours % 12 || 12}:${minutes} ${hours >= 12 ? "PM" : "AM"}`;
     }
     return `${String(hours).padStart(2, "0")}:${minutes}`;
+}
+
+function timeFromDateTime(value) {
+    const match = String(value ?? "").match(/^\d{4}-\d{2}-\d{2}[T ](\d{2}:\d{2}(?::\d{2})?)/);
+    return match?.[1] || "";
 }
 
 function formatSystemDate(date) {
@@ -617,12 +670,16 @@ async function loadData() {
         })],
         payments: ["/api/payments", item => ({
             id: item.paymentId, patientId: item.patientId, amount: item.amount,
-            date: item.paymentDate, method: item.paymentMethod, status: item.paymentStatus
+            date: String(item.paymentDate).slice(0, 10),
+            time: item.paymentTime || timeFromDateTime(item.paymentDate),
+            method: item.paymentMethod, status: item.paymentStatus
         })],
         expenses: ["/api/expenses", item => ({
             id: Number(item.expenseId), category: item.expenseCategory,
             description: item.description, amount: Number(item.amount),
-            date: String(item.expenseDate).slice(0, 10), method: item.paymentMethod,
+            date: String(item.expenseDate).slice(0, 10),
+            time: item.expenseTime || timeFromDateTime(item.expenseDate),
+            method: item.paymentMethod,
             status: item.paymentStatus, userId: Number(item.userId)
         })],
         users: ["/api/users", item => ({
@@ -1188,7 +1245,7 @@ function renderDashboardTrend() {
     const legend = $("dashboardTrendLegend");
     if (!chart || !legend) return;
 
-    const monthCount = 12;
+    const monthCount = workspaceSettings.cashFlowRange === "6" ? 6 : 12;
     const now = new Date();
     const months = Array.from({ length: monthCount }, (_, index) => {
         const month = new Date(now.getFullYear(), now.getMonth() - monthCount + index + 1, 1);
@@ -1196,12 +1253,13 @@ function renderDashboardTrend() {
         const monthNumber = String(month.getMonth() + 1).padStart(2, "0");
         return {
             key: `${year}-${monthNumber}`,
-            label: month.toLocaleString("en-US", { month: "short" })
+            label: month.toLocaleString("en-US", { month: "short" }),
+            year
         };
     });
     const monthIndexes = new Map(months.map((month, index) => [month.key, index]));
-    const valueByStatus = (records, status, valueKey) => {
-        const values = Array(monthCount).fill(0);
+    const recordsByStatus = (records, status, valueKey) => {
+        const grouped = Array.from({ length: monthCount }, () => []);
         records.forEach(record => {
             if (String(record.status ?? "").trim().toLowerCase() !== status) return;
 
@@ -1211,21 +1269,33 @@ function renderDashboardTrend() {
             if (monthIndex === undefined) return;
 
             const value = Number(record[valueKey]);
-            if (Number.isFinite(value) && value > 0) values[monthIndex] += value;
+            if (Number.isFinite(value) && value > 0) grouped[monthIndex].push(record);
         });
-        return values;
+        return grouped;
+    };
+    const valueByStatus = (records, status, valueKey) => {
+        const recordsByMonth = recordsByStatus(records, status, valueKey);
+        return {
+            recordsByMonth,
+            values: recordsByMonth.map(monthRecords =>
+                monthRecords.reduce((sum, record) => sum + Number(record[valueKey]), 0)
+            )
+        };
     };
     const appointmentsByStatus = status => {
-        const values = Array(monthCount).fill(0);
+        const recordsByMonth = Array.from({ length: monthCount }, () => []);
         db.appointments.forEach(appointment => {
             if (String(appointment.status ?? "").trim().toLowerCase() !== status.toLowerCase()) return;
 
             const date = String(appointment.date ?? "").slice(0, 10);
             if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
             const monthIndex = monthIndexes.get(date.slice(0, 7));
-            if (monthIndex !== undefined) values[monthIndex]++;
+            if (monthIndex !== undefined) recordsByMonth[monthIndex].push(appointment);
         });
-        return values;
+        return {
+            recordsByMonth,
+            values: recordsByMonth.map(monthRecords => monthRecords.length)
+        };
     };
 
     let title;
@@ -1239,26 +1309,46 @@ function renderDashboardTrend() {
         subtitle = `Paid payments vs paid expenses · ${rangeLabel} · AFN`;
         isCurrency = true;
         series = [
-            { label: "Paid payments", color: "var(--cyan)", values: valueByStatus(db.payments, "paid", "amount") },
-            { label: "Paid expenses", color: "var(--violet)", values: valueByStatus(db.expenses, "paid", "amount") }
+            { label: "Paid payments", color: "var(--cyan)", kind: "payment", ...valueByStatus(db.payments, "paid", "amount") },
+            { label: "Paid expenses", color: "var(--violet)", kind: "expense", ...valueByStatus(db.expenses, "paid", "amount") }
         ];
     } else if (canViewPage("payments")) {
         title = "Monthly payments";
         subtitle = `Paid vs pending payments · ${rangeLabel} · AFN`;
         isCurrency = true;
         series = [
-            { label: "Paid", color: "var(--cyan)", values: valueByStatus(db.payments, "paid", "amount") },
-            { label: "Pending", color: "var(--violet)", values: valueByStatus(db.payments, "pending", "amount") }
+            { label: "Paid", color: "var(--cyan)", kind: "payment", ...valueByStatus(db.payments, "paid", "amount") },
+            { label: "Pending", color: "var(--violet)", kind: "payment", ...valueByStatus(db.payments, "pending", "amount") }
         ];
     } else {
         title = "Monthly appointments";
         subtitle = `Appointments by status · ${rangeLabel}`;
         series = [
-            { label: "Scheduled", color: "var(--cyan)", values: appointmentsByStatus("Scheduled") },
-            { label: "Completed", color: "var(--violet)", values: appointmentsByStatus("Completed") },
-            { label: "Cancelled", color: "var(--pink)", values: appointmentsByStatus("Cancelled") }
+            { label: "Scheduled", color: "var(--cyan)", kind: "appointment", ...appointmentsByStatus("Scheduled") },
+            { label: "Completed", color: "var(--violet)", kind: "appointment", ...appointmentsByStatus("Completed") },
+            { label: "Cancelled", color: "var(--pink)", kind: "appointment", ...appointmentsByStatus("Cancelled") }
         ];
     }
+
+    const recordDateTime = record => {
+        const date = String(record.date ?? "").slice(0, 10);
+        const match = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const dateLabel = match
+            ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+                .toLocaleDateString("en-US", { month: "short", day: "numeric" })
+            : formatSystemDate(record.date);
+        const time = record.time || timeFromDateTime(record.date);
+        return time ? `${dateLabel} · ${formatSystemTime(time)}` : dateLabel;
+    };
+    const recordTooltip = (kind, record) => {
+        if (kind === "payment") {
+            return `${recordDateTime(record)} · ${refLabel("patients", record.patientId)} · ${fmt(record.amount)} AFN`;
+        }
+        if (kind === "expense") {
+            return `${recordDateTime(record)} · ${record.category || "Expense"} · ${fmt(record.amount)} AFN`;
+        }
+        return `${recordDateTime(record)} · ${refLabel("patients", record.patientId)} · ${record.status || "Appointment"}`;
+    };
 
     $("dashboardTrendTitle").textContent = title;
     $("dashboardTrendSubtitle").textContent = subtitle;
@@ -1302,18 +1392,25 @@ function renderDashboardTrend() {
             x: xForMonth(index),
             y: plotBottom - value / axisMaximum * plotHeight,
             value,
-            month: months[index]
+            month: months[index],
+            records: item.recordsByMonth[index]
         }));
         const linePath = points.map((point, index) =>
             `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`
         ).join(" ");
         const areaPath = `${linePath} L ${points[points.length - 1].x} ${plotBottom} L ${points[0].x} ${plotBottom} Z`;
         const unit = isCurrency ? " AFN" : " appointments";
-        const markers = points.map(point => `
+        const markers = points.map(point => {
+            const tooltip = [
+                `${point.month.label} ${point.month.year} · ${item.label}: ${fmt(point.value)}${unit}`,
+                ...point.records.map(record => recordTooltip(item.kind, record))
+            ].join("\n");
+            return `
             <circle class="trend-point" cx="${point.x}" cy="${point.y}" r="3.5" fill="${item.color}">
-                <title>${esc(point.month.label)} · ${esc(item.label)}: ${fmt(point.value)}${unit}</title>
+                <title>${esc(tooltip)}</title>
             </circle>
-        `).join("");
+        `;
+        }).join("");
         return `
             <path class="trend-area" d="${areaPath}" fill="url(#dashboardTrendArea${seriesIndex})"></path>
             <path class="trend-line" d="${linePath}" stroke="${item.color}"></path>
@@ -2032,8 +2129,7 @@ async function startAuthenticatedSession(user) {
     await loadData();
     applyRolePermissions();
     render();
-    const startPage = getWorkspaceSettings().startPage;
-    go(["dashboard", "appointments", "patients"].includes(startPage) ? startPage : "dashboard");
+    go("dashboard");
 }
 
 

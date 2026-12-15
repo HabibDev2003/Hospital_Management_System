@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Popal | Hospital Management System</title>
-    <link rel="stylesheet" href="style.css?v=remove-sidebar-status-5">
-    <script src="script.js?v=remove-sidebar-status-5" defer></script>
+    <link rel="stylesheet" href="style.css?v=settings-cancel-1">
+    <script src="script.js?v=settings-cancel-1" defer></script>
 </head>
 <body>
 <input id="hospitalLogoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
@@ -126,10 +126,13 @@
             <div><b>POPAL-HMS</b><small>HOSPITAL OS</small></div>
         </div>
 
-        <div>
+        <div class="sidebar-navigation" id="nav">
             <div class="navlabel">HOSPITAL WORKSPACE</div>
-            <nav class="nav" id="nav">
+            <nav class="nav nav-dashboard">
                 <button class="active" data-page="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>Dashboard</button>
+            </nav>
+            <div class="sidebar-links-scroll">
+                <nav class="nav">
                 <button data-page="patients"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/></svg>Patients</button>
                 <button data-page="doctors"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3v5a4 4 0 0 0 8 0V3"/><path d="M6 5H4M14 5h2M10 12v2a4 4 0 0 0 8 0v-1"/><circle cx="18" cy="11" r="1.5"/></svg>Doctors</button>
                 <button data-page="departments"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16M2 21h20M9 7h6M12 4v6M8 14h2M14 14h2M8 18h2M14 18h2"/></svg>Departments</button>
@@ -141,20 +144,21 @@
                 <button data-page="expenses"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Expenses</button>
                 <button data-page="users"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6v1"/></svg>Staff &amp; Users</button>
                 <button data-page="profile"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/></svg>My Profile</button>
-            </nav>
-        </div>
+                </nav>
 
-        <div class="nav-settings-section">
-            <div class="navlabel">PREFERENCES</div>
-            <nav class="nav" id="settingsNav">
-                <button data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.6V20a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L7.6 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 6.4 14h-.2v-2.6h.2A1.7 1.7 0 0 0 8 10.4a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V5h2.6v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V14h-.2a1.7 1.7 0 0 0-1.6 1Z"/></svg>Settings</button>
-            </nav>
-        </div>
+                <div class="nav-settings-section">
+                    <div class="navlabel">PREFERENCES</div>
+                    <nav class="nav" id="settingsNav">
+                        <button data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.6V20a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L7.6 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 6.4 14h-.2v-2.6h.2A1.7 1.7 0 0 0 8 10.4a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V5h2.6v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V14h-.2a1.7 1.7 0 0 0-1.6 1Z"/></svg>Settings</button>
+                    </nav>
+                </div>
 
-        <button type="button" class="sidebar-logout" id="sidebarLogoutButton">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
-            Sign out
-        </button>
+                <button type="button" class="sidebar-logout" id="sidebarLogoutButton">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+                    Sign out
+                </button>
+            </div>
+        </div>
     </aside>
 
     <main>
@@ -405,19 +409,18 @@
                         <span class="settings-icon settings-icon-blue" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="19" r="2"/></svg>
                         </span>
-                        <div><h2>Workspace behavior</h2><p>Choose which area opens after you sign in.</p></div>
+                        <div><h2>Dashboard display</h2><p>Choose the months shown in each dashboard chart.</p></div>
                     </div>
                     <div class="setting-row">
-                        <div><b>Starting page</b><small>Your first screen after a successful sign-in</small></div>
-                        <select class="input setting-select" id="settingStartPage">
-                            <option value="dashboard">Dashboard</option>
-                            <option value="appointments">Appointments</option>
-                            <option value="patients">Patients</option>
+                        <div><b>Monthly activity</b><small id="settingActivityRangeDescription">12-month illustrative chart · sample activity, not live reporting</small></div>
+                        <select class="input setting-select" id="settingActivityRange">
+                            <option value="12">12 months</option>
+                            <option value="6">6 months</option>
                         </select>
                     </div>
                     <div class="setting-row">
-                        <div><b>Monthly activity range</b><small>Choose how many sample months appear on the dashboard</small></div>
-                        <select class="input setting-select" id="settingActivityRange">
+                        <div><b>Monthly cash flow</b><small id="settingCashFlowRangeDescription">Paid payments vs paid expenses · Last 12 months · AFN</small></div>
+                        <select class="input setting-select" id="settingCashFlowRange">
                             <option value="12">12 months</option>
                             <option value="6">6 months</option>
                         </select>
@@ -476,14 +479,17 @@
                         <span class="settings-icon settings-icon-pink" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
                         </span>
-                        <div><h2>Restore defaults</h2><p>Reset appearance, starting page, dashboard range, time format, and record safety preferences.</p></div>
+                        <div><h2>Restore defaults</h2><p>Reset appearance, chart ranges, time format, and record safety preferences.</p></div>
                     </div>
                     <button type="button" class="btn" id="resetSettings">Reset preferences</button>
                 </section>
             </div>
             <div class="settings-footer-actions">
                 <span class="settings-status" id="settingsStatus"><i></i><span id="settingsStatusText">Preferences saved locally</span></span>
-                <button type="button" class="btn primary" id="saveSettings" disabled>Save changes</button>
+                <div class="settings-footer-buttons">
+                    <button type="button" class="btn" id="cancelSettings" disabled>Cancel</button>
+                    <button type="button" class="btn primary" id="saveSettings" disabled>Save changes</button>
+                </div>
             </div>
         </section>
 
