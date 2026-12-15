@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Popal | Hospital Management System</title>
-    <link rel="stylesheet" href="style.css?v=settings-cancel-1">
-    <script src="script.js?v=settings-cancel-1" defer></script>
+    <link rel="stylesheet" href="style.css?v=sidebar-scroll-groups-1">
+    <script src="script.js?v=settings-fixed-scroll-1" defer></script>
 </head>
 <body>
 <input id="hospitalLogoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
@@ -131,6 +131,7 @@
             <nav class="nav nav-dashboard">
                 <button class="active" data-page="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>Dashboard</button>
             </nav>
+            <div class="sidebar-nav-divider" aria-hidden="true"><span></span></div>
             <div class="sidebar-links-scroll">
                 <nav class="nav">
                 <button data-page="patients"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/></svg>Patients</button>
@@ -145,19 +146,20 @@
                 <button data-page="users"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6v1"/></svg>Staff &amp; Users</button>
                 <button data-page="profile"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/></svg>My Profile</button>
                 </nav>
-
-                <div class="nav-settings-section">
-                    <div class="navlabel">PREFERENCES</div>
-                    <nav class="nav" id="settingsNav">
-                        <button data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.6V20a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L7.6 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 6.4 14h-.2v-2.6h.2A1.7 1.7 0 0 0 8 10.4a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V5h2.6v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V14h-.2a1.7 1.7 0 0 0-1.6 1Z"/></svg>Settings</button>
-                    </nav>
-                </div>
-
-                <button type="button" class="sidebar-logout" id="sidebarLogoutButton">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
-                    Sign out
-                </button>
             </div>
+
+            <div class="sidebar-nav-divider" aria-hidden="true"><span></span></div>
+            <div class="nav-settings-section">
+                <div class="navlabel">PREFERENCES</div>
+                <nav class="nav" id="settingsNav">
+                    <button data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.6V20a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L7.6 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 6.4 14h-.2v-2.6h.2A1.7 1.7 0 0 0 8 10.4a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V5h2.6v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l-.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V14h-.2a1.7 1.7 0 0 0-1.6 1Z"/></svg>Settings</button>
+                </nav>
+            </div>
+
+            <button type="button" class="sidebar-logout" id="sidebarLogoutButton">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+                Sign out
+            </button>
         </div>
     </aside>
 
@@ -373,7 +375,7 @@
                 </div>
             </div>
 
-            <div class="settings-grid">
+            <div class="settings-grid" id="settingsScroll">
                 <section class="panel settings-card">
                     <div class="settings-card-head">
                         <span class="settings-icon settings-icon-purple" aria-hidden="true">

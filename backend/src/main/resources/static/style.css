@@ -245,6 +245,39 @@ button:hover {
     --nav-icon-bg: #94a3b820;
 }
 
+.sidebar-nav-divider {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    margin: 11px 8px 7px;
+}
+
+.sidebar-nav-divider::before,
+.sidebar-nav-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+}
+
+.sidebar-nav-divider::before {
+    background: linear-gradient(90deg, transparent, var(--cyan));
+}
+
+.sidebar-nav-divider::after {
+    background: linear-gradient(90deg, var(--violet), transparent);
+}
+
+.sidebar-nav-divider span {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border: 1px solid var(--cyan);
+    background: var(--bg);
+    box-shadow: 0 0 8px #4de4f088;
+    transform: rotate(45deg);
+}
+
 .nav-settings-section {
     margin-top: auto;
     padding: 11px 8px 8px;
@@ -2294,5 +2327,89 @@ body:has(#mainApp #page-dashboard.active) {
 
     #page-dashboard .dashboard-trend-legend {
         justify-content: flex-start;
+    }
+}
+
+html:has(#mainApp #page-settings.active),
+body:has(#mainApp #page-settings.active) {
+    height: 100%;
+    overflow: hidden;
+}
+
+#mainApp:has(#page-settings.active) {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#mainApp:has(#page-settings.active) > main {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
+}
+
+#mainApp:has(#page-settings.active) > main > #dataPages {
+    display: none;
+}
+
+#mainApp:has(#page-settings.active) > main > .top {
+    flex: 0 0 auto;
+}
+
+#mainApp:has(#page-settings.active) > main > #page-settings.active {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#page-settings .settings-header,
+#page-settings .settings-footer-actions {
+    flex: 0 0 auto;
+}
+
+#page-settings .settings-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 0 6px 12px 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: #343b58 transparent;
+    scrollbar-width: thin;
+}
+
+#page-settings .settings-grid::-webkit-scrollbar {
+    width: 7px;
+}
+
+#page-settings .settings-grid::-webkit-scrollbar-thumb {
+    border-radius: 20px;
+    background: #343b58;
+}
+
+@media (max-width: 700px) {
+    #mainApp:has(#page-settings.active) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    #mainApp:has(#page-settings.active) > .side {
+        flex: 0 1 auto;
+        max-height: 34%;
+        min-height: 0;
+    }
+
+    #mainApp:has(#page-settings.active) > main {
+        flex: 1 1 0;
+        height: auto;
+        min-height: 0;
+        padding-bottom: 0;
     }
 }

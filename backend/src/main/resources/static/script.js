@@ -1543,6 +1543,9 @@ function go(page) {
         $("dashboardScroll").scrollTop = 0;
         renderDashboardTrend();
     }
+    if (page === "settings" && $("settingsScroll")) {
+        $("settingsScroll").scrollTop = 0;
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
