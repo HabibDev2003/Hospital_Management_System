@@ -16,7 +16,6 @@ public class OracleConnectionTest implements CommandLineRunner {
         String url = "jdbc:oracle:thin:@//localhost:1521/oraclpdb";
         String username = "POPAL";
         String password = System.getenv("ORACLE_PASSWORD");
-// Here the passord is not set but we should give during the running time
         if (password == null || password.isBlank()) {
             System.out.println("FAILED: ORACLE_PASSWORD is not set.");
             return;
@@ -24,8 +23,11 @@ public class OracleConnectionTest implements CommandLineRunner {
 
         try (Connection connection =
                 DriverManager.getConnection(url, username, password)) {
-
-            System.out.println("SUCCESS: Java connected to Oracle 19c!");
+            if (connection.isValid(2)) {
+                System.out.println("SUCCESS: Java connected to Oracle 19c!");
+            } else {
+                System.out.println("FAILED: Oracle connection is not valid.");
+            }
 
         } catch (Exception e) {
             System.out.println("FAILED: " + e.getMessage());

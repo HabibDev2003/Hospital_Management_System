@@ -1,6 +1,6 @@
-# Hospital_Management_System
+# POPAL-HMS
 
-# Hospital to make hospital operations more organized, efficient, and easier to manage by replacing manual record-keeping with a computerized solution.
+POPAL-HMS organizes hospital operations and replaces manual record-keeping with a computerized system.
 
 ## 2. Project Objectives
 
@@ -12,17 +12,17 @@
 - Provide an organized system for hospital operations.
 - Apply software engineering concepts in a real-world project.
 
-## 3. Main Project Modules
+## 3. Implemented Project Modules
 
-The project includes the following planned modules:
-
-1. Patient Management
-2. Doctor Management
-3. Department Management
-4. Appointment Management
-5. Medicine Management
-6. Prescription Management
-7. Payment Management
+- Dashboard overview and activity summaries
+- Patient registration and management
+- Doctor and department management
+- Appointment scheduling and status updates
+- Prescriptions and prescribed medicines
+- Medicine inventory and expiry tracking
+- Patient payments and hospital expenses
+- Staff accounts with Admin, Doctor, and Receptionist roles
+- User profiles and profile pictures
 
 ## 4. Project Folder Structure
 
@@ -252,15 +252,16 @@ Then switch back to your assigned branch.
 
 ## 10. Project Development Status
 
-**Current Status:** Initial Project Setup and Development
+**Current Status:** Core application implemented
 
-The repository currently contains the project structure, requirements documents, and Entity Relationship Diagram.
-
-Development of the frontend, backend, and database components will continue as the project progresses.
+The repository includes the web interface, Spring Boot REST API, Oracle database schema,
+role-based access controls, and focused backend tests. Existing Oracle databases may need
+the role-based access migration documented above. Application operation depends on the
+Oracle service and credentials being configured in the local environment.
 
 ## 11. GitHub Repository
 
-**Project Name:** Hospital Management System
+**Project Name:** POPAL-HMS
 
 **Repository Owner:** HabibDev2003
 
