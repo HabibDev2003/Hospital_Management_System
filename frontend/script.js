@@ -5,10 +5,12 @@ const hospitalLogoStorageKey = "novax_hospital_logo";
 
 function applyHospitalLogo() {
     const savedLogo = localStorage.getItem(hospitalLogoStorageKey);
-    if (!savedLogo) return;
-
     document.querySelectorAll("[data-logo-upload]").forEach(button => {
         button.replaceChildren();
+        if (!savedLogo) {
+            button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v16"/><path d="M7 21v-5h10v5M9 7h6M12 4v6"/><rect x="7.5" y="11" width="9" height="5" rx="1"/></svg>';
+            return;
+        }
         const image = document.createElement("img");
         image.src = savedLogo;
         image.alt = "Hospital logo";
@@ -89,6 +91,86 @@ document.querySelectorAll("[data-theme-toggle]").forEach(button => {
         setTheme(nextTheme);
     });
 });
+
+const settingsStorageKey = "novax_workspace_settings";
+const defaultSettings = {
+    theme: "dark",
+    accent: "cyan",
+    timeFormat: "24",
+    startPage: "dashboard",
+    activityRange: "12",
+    confirmDeletes: true
+};
+
+function getWorkspaceSettings() {
+    try {
+        const savedSettings = JSON.parse(localStorage.getItem(settingsStorageKey) || "{}");
+        if (savedSettings && typeof savedSettings === "object") {
+            delete savedSettings.dateFormat;
+        }
+        return { ...defaultSettings, ...savedSettings };
+    } catch (error) {
+        return { ...defaultSettings };
+    }
+}
+
+function saveWorkspaceSettings(settings) {
+    localStorage.setItem(settingsStorageKey, JSON.stringify(settings));
+}
+
+function applyWorkspaceSettings(settings) {
+    const resolvedTheme = settings.theme === "system"
+        ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+        : settings.theme;
+    setTheme(resolvedTheme);
+
+    const accents = {
+        cyan: ["#4de4f0", "#9470ff", "#ed6be8"],
+        violet: ["#9470ff", "#4de4f0", "#ed6be8"],
+        pink: ["#ed6be8", "#9470ff", "#4de4f0"],
+        blue: ["#60a5fa", "#818cf8", "#22d3ee"],
+        green: ["#4ade80", "#2dd4bf", "#a3e635"],
+        orange: ["#fb923c", "#fbbf24", "#f472b6"],
+        red: ["#fb7185", "#f97316", "#c084fc"],
+        teal: ["#2dd4bf", "#38bdf8", "#a3e635"],
+        white: resolvedTheme === "light"
+            ? ["#64748b", "#475569", "#334155"]
+            : ["#f8fafc", "#e2e8f0", "#cbd5e1"],
+        black: resolvedTheme === "light"
+            ? ["#111827", "#334155", "#475569"]
+            : ["#94a3b8", "#cbd5e1", "#e2e8f0"]
+    };
+    const accent = accents[settings.accent] || accents.cyan;
+    document.documentElement.style.setProperty("--cyan", accent[0]);
+    document.documentElement.style.setProperty("--violet", accent[1]);
+    document.documentElement.style.setProperty("--pink", accent[2]);
+
+    const themeSelect = $("settingTheme");
+    if (themeSelect) themeSelect.value = settings.theme;
+    const timeFormat = $("settingTimeFormat");
+    if (timeFormat) timeFormat.value = settings.timeFormat;
+    const startPage = $("settingStartPage");
+    if (startPage) startPage.value = settings.startPage;
+    const activityRange = settings.activityRange === "6" ? 6 : 12;
+    const activityRangeSelect = $("settingActivityRange");
+    if (activityRangeSelect) activityRangeSelect.value = String(activityRange);
+    const monthColumns = [...document.querySelectorAll(".bars .barcol")];
+    monthColumns.forEach((column, index) => {
+        column.hidden = index < monthColumns.length - activityRange;
+    });
+    const chartSubtitle = document.querySelector(".bars")?.closest(".panel")?.querySelector(".panelhead .sub");
+    if (chartSubtitle) {
+        chartSubtitle.textContent = `${activityRange}-month illustrative chart · sample activity, not live reporting`;
+    }
+    if (window.novaxAppInitialized) renderDashboardTrend();
+    const confirmDeletes = $("settingConfirmDeletes");
+    if (confirmDeletes) confirmDeletes.value = String(settings.confirmDeletes !== false);
+
+    document.querySelectorAll(".accent-options button").forEach(button => {
+        button.classList.toggle("active", button.dataset.accent === settings.accent);
+        button.setAttribute("aria-pressed", String(button.dataset.accent === settings.accent));
+    });
+}
 
 function localDateString(date = new Date()) {
     const year = date.getFullYear();
@@ -295,6 +377,91 @@ let editing = null;
 
 const $ = id => document.getElementById(id);
 
+let workspaceSettings = getWorkspaceSettings();
+let pendingWorkspaceSettings = { ...workspaceSettings };
+
+function settingsAreDirty() {
+    return Object.keys(defaultSettings).some(key =>
+        pendingWorkspaceSettings[key] !== workspaceSettings[key]
+    );
+}
+
+function updateSettingsStatus() {
+    const status = $("settingsStatus");
+    const statusText = $("settingsStatusText");
+    const saveButton = $("saveSettings");
+    const isDirty = settingsAreDirty();
+
+    if (status) status.classList.toggle("unsaved", isDirty);
+    if (statusText) statusText.textContent = isDirty
+        ? "Unsaved changes"
+        : "Preferences saved locally";
+    if (saveButton) saveButton.disabled = !isDirty;
+}
+
+function updateWorkspaceSetting(key, value) {
+    pendingWorkspaceSettings = { ...pendingWorkspaceSettings, [key]: value };
+    applyWorkspaceSettings(pendingWorkspaceSettings);
+    updateSettingsStatus();
+}
+
+function savePendingWorkspaceSettings() {
+    workspaceSettings = { ...pendingWorkspaceSettings };
+    saveWorkspaceSettings(workspaceSettings);
+    applyWorkspaceSettings(workspaceSettings);
+    updateSettingsStatus();
+    if (window.novaxAppInitialized) render();
+    toast("Settings saved.");
+}
+
+applyWorkspaceSettings(workspaceSettings);
+updateSettingsStatus();
+
+$("settingTheme")?.addEventListener("change", event => updateWorkspaceSetting("theme", event.target.value));
+
+document.querySelectorAll(".accent-options button").forEach(button => {
+    button.addEventListener("click", () => updateWorkspaceSetting("accent", button.dataset.accent));
+});
+
+$("changeHospitalLogo")?.addEventListener("click", () => $("hospitalLogoInput").click());
+$("resetHospitalLogo")?.addEventListener("click", () => {
+    localStorage.removeItem(hospitalLogoStorageKey);
+    applyHospitalLogo();
+    toast("Hospital logo restored.");
+});
+
+$("resetSettings")?.addEventListener("click", () => {
+    workspaceSettings = { ...defaultSettings };
+    pendingWorkspaceSettings = { ...defaultSettings };
+    saveWorkspaceSettings(workspaceSettings);
+    applyWorkspaceSettings(workspaceSettings);
+    updateSettingsStatus();
+    if (window.novaxAppInitialized) render();
+    toast("Workspace settings restored.");
+});
+
+$("saveSettings")?.addEventListener("click", savePendingWorkspaceSettings);
+
+document.querySelectorAll("[data-theme-toggle]").forEach(button => {
+    button.addEventListener("click", () => {
+        const theme = document.documentElement.dataset.theme;
+        workspaceSettings = { ...workspaceSettings, theme };
+        pendingWorkspaceSettings = { ...pendingWorkspaceSettings, theme };
+        saveWorkspaceSettings(workspaceSettings);
+        applyWorkspaceSettings(pendingWorkspaceSettings);
+        updateSettingsStatus();
+    });
+});
+
+$("settingTimeFormat")?.addEventListener("change", event => updateWorkspaceSetting("timeFormat", event.target.value));
+$("settingStartPage")?.addEventListener("change", event => updateWorkspaceSetting("startPage", event.target.value));
+$("settingActivityRange")?.addEventListener("change", event => updateWorkspaceSetting("activityRange", event.target.value));
+$("settingConfirmDeletes")?.addEventListener("change", event => updateWorkspaceSetting("confirmDeletes", event.target.value === "true"));
+
+window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => {
+    if (workspaceSettings.theme === "system") applyWorkspaceSettings(workspaceSettings);
+});
+
 const esc = value =>
     String(value ?? "—").replace(/[&<>"']/g, char => ({
         "&": "&amp;",
@@ -309,10 +476,43 @@ const fmt = value =>
         maximumFractionDigits: 2
     });
 
+const LOW_STOCK_THRESHOLD = 25;
+
+function formatSystemTime(time) {
+    if (!time) return "—";
+    const rawTime = String(time).trim();
+    const match = rawTime.match(/^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?\s*(AM|PM)?$/i);
+    if (!match) return rawTime;
+
+    let hours = Number(match[1]);
+    const minutes = match[2];
+    if (Number(minutes) > 59) return rawTime;
+    const meridiem = match[3]?.toUpperCase();
+    if (meridiem) {
+        if (hours < 1 || hours > 12) return rawTime;
+        hours = (hours % 12) + (meridiem === "PM" ? 12 : 0);
+    } else if (hours > 23) {
+        return rawTime;
+    }
+
+    if (getWorkspaceSettings().timeFormat === "12") {
+        return `${hours % 12 || 12}:${minutes} ${hours >= 12 ? "PM" : "AM"}`;
+    }
+    return `${String(hours).padStart(2, "0")}:${minutes}`;
+}
+
+function formatSystemDate(date) {
+    if (!date) return "—";
+    const parts = String(date).slice(0, 10).split("-");
+    if (parts.length !== 3 || parts.some(part => !/^\d+$/.test(part))) return date;
+    const [year, month, day] = parts;
+    return `${year}-${month}-${day}`;
+}
+
 const rolePages = {
-    Admin: ["dashboard", "patients", "doctors", "departments", "appointments", "prescriptions", "medicines", "prescriptionMedicines", "payments", "expenses", "users", "profile"],
-    Doctor: ["dashboard", "appointments", "patients", "prescriptions", "prescriptionMedicines", "medicines", "profile"],
-    Receptionist: ["dashboard", "patients", "doctors", "departments", "appointments", "payments", "profile"]
+    Admin: ["dashboard", "patients", "doctors", "departments", "appointments", "prescriptions", "medicines", "prescriptionMedicines", "payments", "expenses", "users", "profile", "settings"],
+    Doctor: ["dashboard", "appointments", "patients", "prescriptions", "prescriptionMedicines", "medicines", "profile", "settings"],
+    Receptionist: ["dashboard", "patients", "doctors", "departments", "appointments", "payments", "profile", "settings"]
 };
 
 function currentRole() {
@@ -338,7 +538,7 @@ function canManage(key) {
 }
 
 function applyRolePermissions() {
-    document.querySelectorAll("#nav [data-page]").forEach(button => {
+    document.querySelectorAll("#nav [data-page], #settingsNav [data-page]").forEach(button => {
         button.hidden = !canViewPage(button.dataset.page);
     });
     document.querySelectorAll("#dataPages .page").forEach(section => {
@@ -347,10 +547,6 @@ function applyRolePermissions() {
     document.querySelectorAll("#dataPages .page-create").forEach(button => {
         button.hidden = !canManage(button.closest(".page").id.replace("page-", ""));
     });
-    const newAppointmentButton = document.querySelector(".welcome .btn.primary");
-    if (newAppointmentButton) {
-        newAppointmentButton.hidden = !canManage("appointments");
-    }
     if (currentPage && !canViewPage(currentPage)) {
         go("dashboard");
     }
@@ -838,8 +1034,8 @@ function rowCells(key, item) {
                 "AP-" + String(item.id).padStart(3, "0"),
                 esc(refLabel("patients", item.patientId)),
                 esc(refLabel("doctors", item.doctorId)),
-                esc(item.date),
-                esc(item.time),
+                esc(formatSystemDate(item.date)),
+                esc(formatSystemTime(item.time)),
                 statusPill(item.status)
             ];
 
@@ -848,7 +1044,7 @@ function rowCells(key, item) {
                 "PR-" + String(item.id).padStart(3, "0"),
                 esc(refLabel("patients", item.patientId)),
                 esc(refLabel("doctors", item.doctorId)),
-                esc(item.date)
+                esc(formatSystemDate(item.date))
             ];
 
         case "medicines":
@@ -858,7 +1054,7 @@ function rowCells(key, item) {
                 fmt(item.quantity),
                 fmt(item.price) + " AFN",
                 esc(item.expiry),
-                statusPill(Number(item.quantity) < 25 ? "Low stock" : "In stock")
+                statusPill(Number(item.quantity) < LOW_STOCK_THRESHOLD ? "Low stock" : "In stock")
             ];
 
         case "prescriptionMedicines":
@@ -875,7 +1071,7 @@ function rowCells(key, item) {
                 "PY-" + String(item.id).padStart(3, "0"),
                 esc(refLabel("patients", item.patientId)),
                 fmt(item.amount),
-                esc(item.date),
+                esc(formatSystemDate(item.date)),
                 esc(item.method),
                 statusPill(item.status)
             ];
@@ -886,7 +1082,7 @@ function rowCells(key, item) {
                 esc(item.category),
                 esc(item.description),
                 fmt(item.amount),
-                esc(item.date),
+                esc(formatSystemDate(item.date)),
                 esc(item.method),
                 statusPill(item.status),
                 esc(refLabel("users", item.userId))
@@ -936,7 +1132,35 @@ function render() {
     $("sPatients").textContent = db.patients.length;
     $("sDoctors").textContent = db.doctors.length;
     $("sAppointments").textContent = db.appointments.length;
-    $("sMedicines").textContent = db.medicines.length;
+    const medicineUnits = db.medicines.reduce((total, item) => {
+        const quantity = Number(item.quantity);
+        return total + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
+    }, 0);
+    $("sMedicineUnits").textContent = fmt(medicineUnits);
+    $("sMedicineTypes").textContent = fmt(db.medicines.length);
+    $("sMedicineLowStock").textContent = fmt(db.medicines.filter(item => {
+        const quantity = Number(item.quantity);
+        return Number.isFinite(quantity) && quantity < LOW_STOCK_THRESHOLD;
+    }).length);
+
+    const sumByStatus = (records, status) => records.reduce((total, record) => {
+        const amount = Number(record.amount);
+        return String(record.status).trim().toLowerCase() === status
+            && Number.isFinite(amount) && amount > 0
+            ? total + amount
+            : total;
+    }, 0);
+    $("sPaymentsPaid").textContent = fmt(sumByStatus(db.payments, "paid")) + " AFN";
+    $("sPaymentsPending").textContent = fmt(sumByStatus(db.payments, "pending")) + " AFN";
+    $("sExpensesPaid").textContent = fmt(sumByStatus(db.expenses, "paid")) + " AFN";
+    $("sExpensesPending").textContent = fmt(sumByStatus(db.expenses, "pending")) + " AFN";
+
+    $("sDoctors").closest(".stat").hidden = !canViewPage("doctors");
+    $("sMedicineUnits").closest(".stat").hidden = !canViewPage("medicines");
+    $("sPaymentsPaid").closest(".stat").hidden = !canViewPage("payments");
+    $("sPaymentsPending").closest(".stat").hidden = !canViewPage("payments");
+    $("sExpensesPaid").closest(".stat").hidden = !canViewPage("expenses");
+    $("sExpensesPending").closest(".stat").hidden = !canViewPage("expenses");
 
     const counts = {
         Scheduled: 0,
@@ -955,35 +1179,181 @@ function render() {
     $("cCompleted").textContent = counts.Completed;
     $("cCancelled").textContent = counts.Cancelled;
 
-    $("dashAppointments").innerHTML = db.appointments
-        .slice()
-        .sort((a, b) =>
-            (a.date + a.time).localeCompare(b.date + b.time)
-        )
-        .slice(0, 5)
-        .map(item => `
-            <tr>
-                <td>AP-${String(item.id).padStart(3, "0")}</td>
-                <td>${person(refLabel("patients", item.patientId), "Patient record")}</td>
-                <td>${esc(refLabel("doctors", item.doctorId))}</td>
-                <td>${esc(item.date)} · ${esc(item.time)}</td>
-                <td>${statusPill(item.status)}</td>
-                <td>
-                    ${canManage("appointments") || currentRole() === "Doctor" ? `
-                    <button class="btn small"
-                        onclick="editRecord('appointments',${item.id})">${currentRole() === "Doctor" ? "Update status" : "Edit"}</button>
-                    ` : ""}
-                    ${canManage("appointments") ? `
-                    <button class="btn danger small"
-                        onclick="deleteRecord('appointments',${item.id})">Delete</button>
-                    ` : ""}
-                </td>
-            </tr>
-        `).join("") || `
-            <tr><td colspan="6" class="empty">No appointments recorded.</td></tr>`;
-
+    renderDashboardTrend();
     document.querySelectorAll(".local-search").forEach(filterTable);
 }
+
+function renderDashboardTrend() {
+    const chart = $("dashboardTrendChart");
+    const legend = $("dashboardTrendLegend");
+    if (!chart || !legend) return;
+
+    const monthCount = 12;
+    const now = new Date();
+    const months = Array.from({ length: monthCount }, (_, index) => {
+        const month = new Date(now.getFullYear(), now.getMonth() - monthCount + index + 1, 1);
+        const year = month.getFullYear();
+        const monthNumber = String(month.getMonth() + 1).padStart(2, "0");
+        return {
+            key: `${year}-${monthNumber}`,
+            label: month.toLocaleString("en-US", { month: "short" })
+        };
+    });
+    const monthIndexes = new Map(months.map((month, index) => [month.key, index]));
+    const valueByStatus = (records, status, valueKey) => {
+        const values = Array(monthCount).fill(0);
+        records.forEach(record => {
+            if (String(record.status ?? "").trim().toLowerCase() !== status) return;
+
+            const date = String(record.date ?? "").slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+            const monthIndex = monthIndexes.get(date.slice(0, 7));
+            if (monthIndex === undefined) return;
+
+            const value = Number(record[valueKey]);
+            if (Number.isFinite(value) && value > 0) values[monthIndex] += value;
+        });
+        return values;
+    };
+    const appointmentsByStatus = status => {
+        const values = Array(monthCount).fill(0);
+        db.appointments.forEach(appointment => {
+            if (String(appointment.status ?? "").trim().toLowerCase() !== status.toLowerCase()) return;
+
+            const date = String(appointment.date ?? "").slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+            const monthIndex = monthIndexes.get(date.slice(0, 7));
+            if (monthIndex !== undefined) values[monthIndex]++;
+        });
+        return values;
+    };
+
+    let title;
+    let subtitle;
+    let series;
+    let isCurrency = false;
+    const rangeLabel = `Last ${monthCount} months`;
+
+    if (canViewPage("payments") && canViewPage("expenses")) {
+        title = "Monthly cash flow";
+        subtitle = `Paid payments vs paid expenses · ${rangeLabel} · AFN`;
+        isCurrency = true;
+        series = [
+            { label: "Paid payments", color: "var(--cyan)", values: valueByStatus(db.payments, "paid", "amount") },
+            { label: "Paid expenses", color: "var(--violet)", values: valueByStatus(db.expenses, "paid", "amount") }
+        ];
+    } else if (canViewPage("payments")) {
+        title = "Monthly payments";
+        subtitle = `Paid vs pending payments · ${rangeLabel} · AFN`;
+        isCurrency = true;
+        series = [
+            { label: "Paid", color: "var(--cyan)", values: valueByStatus(db.payments, "paid", "amount") },
+            { label: "Pending", color: "var(--violet)", values: valueByStatus(db.payments, "pending", "amount") }
+        ];
+    } else {
+        title = "Monthly appointments";
+        subtitle = `Appointments by status · ${rangeLabel}`;
+        series = [
+            { label: "Scheduled", color: "var(--cyan)", values: appointmentsByStatus("Scheduled") },
+            { label: "Completed", color: "var(--violet)", values: appointmentsByStatus("Completed") },
+            { label: "Cancelled", color: "var(--pink)", values: appointmentsByStatus("Cancelled") }
+        ];
+    }
+
+    $("dashboardTrendTitle").textContent = title;
+    $("dashboardTrendSubtitle").textContent = subtitle;
+    chart.setAttribute("aria-label", `${title}. ${subtitle}.`);
+
+    const width = Math.max(chart.clientWidth, 320);
+    const height = 280;
+    const left = 58;
+    const right = 18;
+    const top = 24;
+    const bottom = 42;
+    const plotWidth = width - left - right;
+    const plotHeight = height - top - bottom;
+    const plotBottom = top + plotHeight;
+    const largestValue = Math.max(0, ...series.flatMap(item => item.values));
+    const rawStep = largestValue / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(Math.max(rawStep, 1)));
+    const step = largestValue === 0
+        ? 1
+        : isCurrency
+            ? Math.ceil(rawStep / magnitude) * magnitude
+            : Math.max(1, Math.ceil(rawStep));
+    const axisMaximum = step * 4;
+    const gradients = series.map((item, index) => `
+        <linearGradient id="dashboardTrendArea${index}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${item.color}" stop-opacity=".25"></stop>
+            <stop offset="100%" stop-color="${item.color}" stop-opacity=".015"></stop>
+        </linearGradient>
+    `).join("");
+    const gridLines = Array.from({ length: 5 }, (_, index) => {
+        const y = plotBottom - index * plotHeight / 4;
+        const value = step * index;
+        return `
+            <line class="trend-gridline" x1="${left}" y1="${y}" x2="${width - right}" y2="${y}"></line>
+            <text class="trend-axis-label" x="${left - 12}" y="${y + 4}" text-anchor="end">${fmt(value)}</text>
+        `;
+    }).join("");
+    const xForMonth = index => left + index * plotWidth / (monthCount - 1);
+    const lineCharts = series.map((item, seriesIndex) => {
+        const points = item.values.map((value, index) => ({
+            x: xForMonth(index),
+            y: plotBottom - value / axisMaximum * plotHeight,
+            value,
+            month: months[index]
+        }));
+        const linePath = points.map((point, index) =>
+            `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`
+        ).join(" ");
+        const areaPath = `${linePath} L ${points[points.length - 1].x} ${plotBottom} L ${points[0].x} ${plotBottom} Z`;
+        const unit = isCurrency ? " AFN" : " appointments";
+        const markers = points.map(point => `
+            <circle class="trend-point" cx="${point.x}" cy="${point.y}" r="3.5" fill="${item.color}">
+                <title>${esc(point.month.label)} · ${esc(item.label)}: ${fmt(point.value)}${unit}</title>
+            </circle>
+        `).join("");
+        return `
+            <path class="trend-area" d="${areaPath}" fill="url(#dashboardTrendArea${seriesIndex})"></path>
+            <path class="trend-line" d="${linePath}" stroke="${item.color}"></path>
+            ${markers}
+        `;
+    }).join("");
+    const monthLabels = months.map((month, index) => `
+        <text class="trend-month-label" x="${xForMonth(index)}" y="${height - 14}" text-anchor="middle">${esc(month.label)}</text>
+    `).join("");
+    const hasActivity = series.some(item => item.values.some(value => value > 0));
+    const emptyMessage = hasActivity ? "" : `
+        <text class="trend-empty-label" x="${left + plotWidth / 2}" y="${top + plotHeight / 2}" text-anchor="middle">
+            No recorded activity in this period
+        </text>
+    `;
+
+    chart.innerHTML = `
+        <svg class="trend-svg" viewBox="0 0 ${width} ${height}" role="img"
+            aria-labelledby="dashboardTrendSvgTitle dashboardTrendSvgDescription">
+            <title id="dashboardTrendSvgTitle">${esc(title)}</title>
+            <desc id="dashboardTrendSvgDescription">${esc(subtitle)}</desc>
+            <defs>${gradients}</defs>
+            ${gridLines}
+            ${lineCharts}
+            ${monthLabels}
+            ${emptyMessage}
+        </svg>
+    `;
+    legend.innerHTML = series.map(item => `
+        <span><i style="background:${item.color}"></i>${esc(item.label)}</span>
+    `).join("");
+}
+
+let dashboardTrendResizeFrame = 0;
+window.addEventListener("resize", () => {
+    if (!window.novaxAppInitialized || !Array.isArray(db.appointments)) return;
+
+    cancelAnimationFrame(dashboardTrendResizeFrame);
+    dashboardTrendResizeFrame = requestAnimationFrame(renderDashboardTrend);
+});
 
 function go(page) {
     if (!canViewPage(page)) {
@@ -997,24 +1367,35 @@ function go(page) {
         section.classList.toggle("active", section.id === "page-" + page);
     });
 
-    document.querySelectorAll("#nav button").forEach(button => {
+    document.querySelectorAll("#nav button, #settingsNav button").forEach(button => {
         button.classList.toggle("active", button.dataset.page === page);
     });
 
     $("crumb").textContent =
-        page === "dashboard" ? "Dashboard" : page === "profile" ? "My Profile" : schema[page]?.title || page;
+        page === "dashboard" ? "Dashboard"
+        : page === "profile" ? "My Profile"
+        : page === "settings" ? "Settings"
+        : schema[page]?.title || page;
 
     if (page === "profile") {
         const user = getCurrentAuthUser();
         if (user) populateProfile(user);
     }
 
+    const mainContent = document.querySelector("#mainApp > main");
+    if (mainContent) mainContent.scrollTop = 0;
+    if (page === "dashboard" && $("dashboardScroll")) {
+        $("dashboardScroll").scrollTop = 0;
+        renderDashboardTrend();
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-$("nav").addEventListener("click", event => {
-    const button = event.target.closest("[data-page]");
-    if (button) go(button.dataset.page);
+document.querySelectorAll(".side nav").forEach(nav => {
+    nav.addEventListener("click", event => {
+        const button = event.target.closest("[data-page]");
+        if (button) go(button.dataset.page);
+    });
 });
 
 function filterTable(input) {
@@ -1224,7 +1605,7 @@ async function deleteRecord(bucket, id) {
         return;
     }
 
-    if (!window.confirm(
+    if (getWorkspaceSettings().confirmDeletes !== false && !window.confirm(
         "Delete this " + schema[bucket].singular
         + "? Related records may prevent deletion."
     )) return;
@@ -1651,7 +2032,8 @@ async function startAuthenticatedSession(user) {
     await loadData();
     applyRolePermissions();
     render();
-    go("dashboard");
+    const startPage = getWorkspaceSettings().startPage;
+    go(["dashboard", "appointments", "patients"].includes(startPage) ? startPage : "dashboard");
 }
 
 
@@ -1666,16 +2048,20 @@ function getCurrentAuthUser() {
 }
 
 function updateUserAvatar(user) {
-    const avatar = $("userAvatar");
-    if (!avatar) return;
+    const profileButton = $("userAvatar");
+    const avatarMark = $("userAvatarMark");
+    if (!profileButton || !avatarMark || !user) return;
 
-    avatar.replaceChildren();
-    avatar.textContent = initials(user.fullName || user.username);
+    const displayName = user.fullName || user.username || "Staff member";
+    const displayRole = user.role || "Staff";
+    avatarMark.textContent = initials(displayName);
+    $("userDisplayName").textContent = displayName;
+    $("userDisplayRole").textContent = displayRole;
 
-    avatar.title = user.username + " · " + user.role;
-    avatar.setAttribute(
+    profileButton.title = displayName + " · " + displayRole;
+    profileButton.setAttribute(
         "aria-label",
-        "Open profile for " + user.username
+        "Open profile for " + displayName + ", " + displayRole
     );
 }
 
@@ -1904,10 +2290,12 @@ $("loginForm").addEventListener("submit", async event => {
 });
 
 // Logout
-$("logoutButton").addEventListener("click", () => {
+function signOut() {
     endAuthenticatedSession();
     toast("You have been signed out.");
-});
+}
+$("sidebarLogoutButton")?.addEventListener("click", signOut);
+$("profileSignOutButton")?.addEventListener("click", signOut);
 
 // Restore an existing browser session
 async function restoreAuthSession() {

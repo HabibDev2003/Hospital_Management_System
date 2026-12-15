@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Popal | Hospital Management System</title>
-    <link rel="stylesheet" href="style.css?v=hospital-logo-1">
-    <script src="script.js?v=hospital-logo-1" defer></script>
+    <link rel="stylesheet" href="style.css?v=dashboard-full-height-4">
+    <script src="script.js?v=dashboard-full-height-4" defer></script>
 </head>
 <body>
     <input id="hospitalLogoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
@@ -150,11 +150,22 @@
             </nav>
         </div>
 
+        <div class="nav-settings-section">
+            <div class="navlabel">PREFERENCES</div>
+            <nav class="nav" id="settingsNav">
+                <button data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.6V20a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L7.6 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 6.4 14h-.2v-2.6h.2A1.7 1.7 0 0 0 8 10.4a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V5h2.6v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V14h-.2a1.7 1.7 0 0 0-1.6 1Z"/></svg>Settings</button>
+            </nav>
+        </div>
+
         <div class="side-note">
             <div class="live">Popal is active</div>
             Records are saved in this browser using local storage.
             Oracle database connection is not configured.
         </div>
+        <button type="button" class="sidebar-logout" id="sidebarLogoutButton">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+            Sign out
+        </button>
     </aside>
 
     <main>
@@ -162,8 +173,14 @@
             <div class="crumb">Workspace / <b id="crumb">Dashboard</b></div>
             <div class="topright">
                 <button class="btn theme-toggle" type="button" data-theme-toggle>☀ Light mode</button>
-                <button class="avatar avatar-button" id="userAvatar" type="button" title="Open my profile" aria-label="Open my profile">NX</button>
-                <button class="btn logout-btn" id="logoutButton" type="button" title="Sign out">↪ <span>Sign out</span></button>
+                <button class="user-account" id="userAvatar" type="button" title="Open my profile" aria-label="Open my profile">
+                    <span class="avatar avatar-button user-avatar-mark" id="userAvatarMark" aria-hidden="true">NX</span>
+                    <span class="user-account-copy">
+                        <strong class="user-account-name" id="userDisplayName">Staff member</strong>
+                        <small class="user-account-role" id="userDisplayRole">Staff</small>
+                    </span>
+                    <svg class="user-account-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 10 4 4 4-4"/></svg>
+                </button>
             </div>
         </div>
 
@@ -174,11 +191,9 @@
                     <h1>Welcome to <span class="gradient">Popal</span></h1>
                     <p>One modern workspace for patient care, clinical teams, appointments and hospital operations.</p>
                 </div>
-                <button class="btn primary" onclick="go('appointments');openForm('appointments')">
-                    ＋ New appointment
-                </button>
             </div>
 
+            <div class="dashboard-scroll" id="dashboardScroll">
             <div class="stats">
                 <div class="stat" style="--tone:var(--cyan)">
                     <div class="stathead">Patients <span class="staticon">♙</span></div>
@@ -196,9 +211,29 @@
                     <small>All appointment records</small>
                 </div>
                 <div class="stat" style="--tone:var(--gold)">
-                    <div class="stathead">Medicines <span class="staticon">✧</span></div>
-                    <strong id="sMedicines">0</strong>
-                    <small>Medicine types in inventory</small>
+                    <div class="stathead">Medicine units <span class="staticon">✚</span></div>
+                    <strong id="sMedicineUnits">0</strong>
+                    <small><span id="sMedicineTypes">0</span> types · <span id="sMedicineLowStock">0</span> low-stock types</small>
+                </div>
+                <div class="stat" style="--tone:var(--green)">
+                    <div class="stathead">Paid payments <span class="staticon">↗</span></div>
+                    <strong class="stat-amount" id="sPaymentsPaid">0 AFN</strong>
+                    <small>Collected from paid records</small>
+                </div>
+                <div class="stat" style="--tone:var(--gold)">
+                    <div class="stathead">Pending payments <span class="staticon">◷</span></div>
+                    <strong class="stat-amount" id="sPaymentsPending">0 AFN</strong>
+                    <small>Awaiting payment</small>
+                </div>
+                <div class="stat" style="--tone:var(--danger)">
+                    <div class="stathead">Paid expenses <span class="staticon">↘</span></div>
+                    <strong class="stat-amount" id="sExpensesPaid">0 AFN</strong>
+                    <small>Settled expense records</small>
+                </div>
+                <div class="stat" style="--tone:var(--violet)">
+                    <div class="stathead">Pending expenses <span class="staticon">◷</span></div>
+                    <strong class="stat-amount" id="sExpensesPending">0 AFN</strong>
+                    <small>Awaiting payment</small>
                 </div>
             </div>
 
@@ -256,25 +291,17 @@
                 </div>
             </div>
 
-            <div class="panel tablepanel">
+            <div class="panel dashboard-trend-panel">
                 <div class="panelhead">
                     <div>
-                        <h2>Recent appointments</h2>
-                        <div class="sub">Linked to patient and doctor records</div>
+                        <h2 id="dashboardTrendTitle">Monthly cash flow</h2>
+                        <div class="sub" id="dashboardTrendSubtitle">Paid payments vs paid expenses · last 12 months</div>
                     </div>
-                    <button class="btn" onclick="go('appointments')">Manage appointments ↗</button>
+                    <span class="pill">Live trend</span>
                 </div>
-                <div class="tablewrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Appointment</th><th>Patient</th><th>Doctor</th>
-                                <th>Date / Time</th><th>Status</th><th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="dashAppointments"></tbody>
-                    </table>
-                </div>
+                <div class="dashboard-trend-chart" id="dashboardTrendChart"></div>
+                <div class="legend dashboard-trend-legend" id="dashboardTrendLegend"></div>
+            </div>
             </div>
         </section>
 
@@ -335,11 +362,58 @@
                     <div class="profile-detail"><span>Member since</span><b id="profileCreatedAt">—</b></div>
                     <div class="profile-detail"><span>Account ID</span><b id="profileAccountId">—</b></div>
                     <div class="profile-note">Your profile details and picture are saved locally in this browser, alongside your Popal account.</div>
+                    <button class="btn danger profile-signout" id="profileSignOutButton" type="button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+                        Sign out
+                    </button>
                 </aside>
             </div>
         </section>
 
-        <div class="footer">POPAL HOSPITAL OS · Frontend demo · Not connected to Oracle database</div>
+        <!-- SYSTEM SETTINGS -->
+        <section class="page" id="page-settings">
+            <div class="settings-header">
+                <div>
+                    <div class="eyebrow">Workspace preferences</div>
+                    <h1>Settings</h1>
+                    <p>Personalize how POPAL-HMS looks and behaves on this device.</p>
+                </div>
+            </div>
+
+            <div class="settings-grid">
+                <section class="panel settings-card">
+                    <div class="settings-card-head"><span class="settings-icon settings-icon-purple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg></span><div><h2>Appearance</h2><p>Set the look and colors of your workspace.</p></div></div>
+                    <div class="setting-row"><div><b>Color theme</b><small>Use dark, light, or follow your device</small></div><select class="input setting-select" id="settingTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></div>
+                    <div class="setting-row setting-row-colors"><div><b>Accent color</b><small>Choose a color for highlights and controls</small></div><div class="accent-options" id="accentOptions" role="group" aria-label="Accent color"><button type="button" data-accent="cyan" aria-label="Cyan" title="Cyan"></button><button type="button" data-accent="violet" aria-label="Violet" title="Violet"></button><button type="button" data-accent="pink" aria-label="Pink" title="Pink"></button><button type="button" data-accent="blue" aria-label="Blue" title="Blue"></button><button type="button" data-accent="green" aria-label="Green" title="Green"></button><button type="button" data-accent="orange" aria-label="Orange" title="Orange"></button><button type="button" data-accent="red" aria-label="Red" title="Red"></button><button type="button" data-accent="teal" aria-label="Teal" title="Teal"></button><button type="button" data-accent="white" aria-label="White" title="White"></button><button type="button" data-accent="black" aria-label="Black" title="Black"></button></div></div>
+                </section>
+                <section class="panel settings-card">
+                    <div class="settings-card-head"><span class="settings-icon settings-icon-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="19" r="2"/></svg></span><div><h2>Workspace behavior</h2><p>Choose which area opens after you sign in.</p></div></div>
+                    <div class="setting-row"><div><b>Starting page</b><small>Your first screen after a successful sign-in</small></div><select class="input setting-select" id="settingStartPage"><option value="dashboard">Dashboard</option><option value="appointments">Appointments</option><option value="patients">Patients</option></select></div>
+                    <div class="setting-row"><div><b>Monthly activity range</b><small>Choose how many sample months appear on the dashboard</small></div><select class="input setting-select" id="settingActivityRange"><option value="12">12 months</option><option value="6">6 months</option></select></div>
+                </section>
+                <section class="panel settings-card">
+                    <div class="settings-card-head"><span class="settings-icon settings-icon-cyan" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h2>Time format</h2><p>Choose how time is displayed throughout the system.</p></div></div>
+                    <div class="setting-row"><div><b>System time format</b><small>Used anywhere a time is shown in POPAL-HMS</small></div><select class="input setting-select" id="settingTimeFormat"><option value="24">24-hour</option><option value="12">12-hour</option></select></div>
+                </section>
+                <section class="panel settings-card">
+                    <div class="settings-card-head"><span class="settings-icon settings-icon-pink" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><div><h2>Record safety</h2><p>Control the confirmation shown before deleting records.</p></div></div>
+                    <div class="setting-row"><div><b>Confirm before deleting</b><small>Ask before permanently removing a record</small></div><select class="input setting-select" id="settingConfirmDeletes"><option value="true">Ask before delete</option><option value="false">Delete immediately</option></select></div>
+                </section>
+                <section class="panel settings-card">
+                    <div class="settings-card-head"><span class="settings-icon settings-icon-green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v16M7 21v-5h10v5M9 7h6M12 4v6"/><rect x="7.5" y="11" width="9" height="5" rx="1"/></svg></span><div><h2>Hospital branding</h2><p>Use your hospital logo across the application.</p></div></div>
+                    <div class="setting-row"><div><b>Hospital logo</b><small>Click the logo in the sidebar to change it</small></div><div class="branding-actions"><button type="button" class="btn primary" id="changeHospitalLogo">Change logo</button><button type="button" class="btn" id="resetHospitalLogo">Restore</button></div></div>
+                </section>
+                <section class="panel settings-card settings-reset-card">
+                    <div class="settings-card-head"><span class="settings-icon settings-icon-pink" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><div><h2>Restore defaults</h2><p>Reset appearance, starting page, dashboard range, time format, and record safety preferences.</p></div></div>
+                    <button type="button" class="btn" id="resetSettings">Reset preferences</button>
+                </section>
+            </div>
+            <div class="settings-footer-actions">
+                <span class="settings-status" id="settingsStatus"><i></i><span id="settingsStatusText">Preferences saved locally</span></span>
+                <button type="button" class="btn primary" id="saveSettings" disabled>Save changes</button>
+            </div>
+        </section>
+
     </main>
 </div>
 
