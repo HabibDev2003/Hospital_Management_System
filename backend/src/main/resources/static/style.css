@@ -76,14 +76,31 @@ button:hover {
 .logo {
     width: 43px;
     height: 43px;
+    border: 0;
     border-radius: 15px;
     display: grid;
     place-items: center;
-    color: #08101d;
-    font-size: 24px;
-    font-weight: 900;
     background: linear-gradient(135deg, var(--cyan), var(--violet), var(--pink));
     box-shadow: 0 0 25px #6c7aff44;
+    padding: 0;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.logo svg {
+    width: 27px;
+    height: 27px;
+    fill: none;
+    stroke: #08101d;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .brand b {
@@ -129,11 +146,86 @@ button:hover {
     box-shadow: inset 3px 0 var(--cyan);
 }
 
-.nav i {
-    font-style: normal;
-    width: 20px;
-    text-align: center;
-    font-size: 17px;
+.nav button svg {
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    padding: 1px;
+    border-radius: 4px;
+    background: var(--nav-icon-bg);
+    fill: none;
+    stroke: var(--nav-icon-color);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.nav button[data-page="dashboard"] {
+    --nav-icon-color: #a78bfa;
+    --nav-icon-bg: #a78bfa20;
+}
+
+.nav button[data-page="patients"] {
+    --nav-icon-color: #4dd0e1;
+    --nav-icon-bg: #4dd0e120;
+}
+
+.nav button[data-page="doctors"] {
+    --nav-icon-color: #fb7185;
+    --nav-icon-bg: #fb718520;
+}
+
+.nav button[data-page="departments"] {
+    --nav-icon-color: #60a5fa;
+    --nav-icon-bg: #60a5fa20;
+}
+
+.nav button[data-page="appointments"] {
+    --nav-icon-color: #fbbf24;
+    --nav-icon-bg: #fbbf2420;
+}
+
+.nav button[data-page="prescriptions"] {
+    --nav-icon-color: #4ade80;
+    --nav-icon-bg: #4ade8020;
+}
+
+.nav button[data-page="medicines"] {
+    --nav-icon-color: #f472b6;
+    --nav-icon-bg: #f472b620;
+}
+
+.nav button[data-page="prescriptionMedicines"] {
+    --nav-icon-color: #2dd4bf;
+    --nav-icon-bg: #2dd4bf20;
+}
+
+.nav button[data-page="payments"] {
+    --nav-icon-color: #fb923c;
+    --nav-icon-bg: #fb923c20;
+}
+
+.nav button[data-page="expenses"] {
+    --nav-icon-color: #818cf8;
+    --nav-icon-bg: #818cf820;
+}
+
+.nav button[data-page="users"] {
+    --nav-icon-color: #34d399;
+    --nav-icon-bg: #34d39920;
+}
+
+.nav button[data-page="profile"] {
+    --nav-icon-color: #e879f9;
+    --nav-icon-bg: #e879f920;
+}
+
+.nav button.active svg,
+.nav button:hover svg {
+    opacity: 1;
+    transform: scale(1.06);
 }
 
 .side-note {

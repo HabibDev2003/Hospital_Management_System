@@ -1,6 +1,70 @@
 "use strict";
 
 const themeStorageKey = "novax_theme";
+const hospitalLogoStorageKey = "novax_hospital_logo";
+
+function applyHospitalLogo() {
+    const savedLogo = localStorage.getItem(hospitalLogoStorageKey);
+    if (!savedLogo) return;
+
+    document.querySelectorAll("[data-logo-upload]").forEach(button => {
+        button.replaceChildren();
+        const image = document.createElement("img");
+        image.src = savedLogo;
+        image.alt = "Hospital logo";
+        button.appendChild(image);
+    });
+}
+
+applyHospitalLogo();
+
+document.querySelectorAll("[data-logo-upload]").forEach(button => {
+    button.addEventListener("click", () => {
+        document.getElementById("hospitalLogoInput").click();
+    });
+});
+
+document.getElementById("hospitalLogoInput").addEventListener("change", event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        alert("Please choose a JPG, PNG or WEBP image.");
+        event.target.value = "";
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        alert("The logo image must be smaller than 5 MB.");
+        event.target.value = "";
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        const sourceImage = new Image();
+        sourceImage.onload = () => {
+            const canvas = document.createElement("canvas");
+            const size = 256;
+            canvas.width = size;
+            canvas.height = size;
+
+            const context = canvas.getContext("2d");
+            const scale = Math.max(size / sourceImage.width, size / sourceImage.height);
+            const width = sourceImage.width * scale;
+            const height = sourceImage.height * scale;
+            context.drawImage(sourceImage, (size - width) / 2, (size - height) / 2, width, height);
+
+            const logo = canvas.toDataURL("image/jpeg", 0.88);
+            localStorage.setItem(hospitalLogoStorageKey, logo);
+            applyHospitalLogo();
+        };
+        sourceImage.onerror = () => alert("The selected image could not be opened.");
+        sourceImage.src = reader.result;
+    };
+    reader.onerror = () => alert("Could not read the selected image.");
+    reader.readAsDataURL(file);
+});
 
 function setTheme(theme) {
     const activeTheme = theme === "light" ? "light" : "dark";
