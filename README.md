@@ -127,27 +127,33 @@ Additional technologies will be added as development progresses.
 
 ---
 
-cd Hospital_Management_System
+### Run from Visual Studio Code
 
+1. Start the Oracle database services as usual.
+2. Open the repository root folder in Visual Studio Code.
+3. Press **Ctrl+Shift+B** and choose **Run Hospital Management System**.
+
+The task starts the Spring Boot backend in the VS Code terminal and opens
+[`http://localhost:8080`](http://localhost:8080) in your browser when the server
+is ready. VS Code asks for the Oracle password in a masked prompt. Press
+**Ctrl+C** in the backend terminal to stop it.
+
+### Run manually (PowerShell)
+
+If you prefer, run the backend from a PowerShell terminal:
+
+```powershell
 cd backend
-
-***The following commands  are for running the spring boot backend:***
-
 $env:Path += ";C:\Windows\System32;C:\Windows\System32\WindowsPowerShell\v1.0"
-
-$env:ORACLE_PASSWORD = "allah"
-
+$env:ORACLE_PASSWORD = "your Oracle password"
 .\mvnw.cmd spring-boot:run
+```
 
-For an existing Oracle database created before role-based access was added, run
+Then browse to `http://localhost:8080`. For an existing Oracle database created before role-based access was added, run
 [`database/role_based_access_migration.sql`](database/role_based_access_migration.sql)
 once in SQL Developer, connected to the same schema used by the backend. Fresh
 databases created from `database/hospital_management_system.sql` do not need
 this migration.
-
-***The following is the commnad by which we can run the project:***
-
-Start-Process "http://localhost:8080"
 
 ***Checking the JASON file***
 
