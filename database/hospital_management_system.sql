@@ -49,9 +49,18 @@ CREATE TABLE Users (
     Username VARCHAR2(50) NOT NULL UNIQUE,
     Password VARCHAR2(100) NOT NULL,
     Role VARCHAR2(20) NOT NULL,
+    Doctor_ID NUMBER UNIQUE,
 
     CONSTRAINT chk_user_role
-        CHECK (Role IN ('Admin', 'Receptionist', 'Doctor'))
+        CHECK (Role IN ('Admin', 'Receptionist', 'Doctor')),
+
+    CONSTRAINT fk_user_doctor
+        FOREIGN KEY (Doctor_ID)
+        REFERENCES Doctor(Doctor_ID),
+
+    CONSTRAINT chk_user_doctor_role
+        CHECK ((Role = 'Doctor' AND Doctor_ID IS NOT NULL)
+            OR (Role <> 'Doctor' AND Doctor_ID IS NULL))
 );
 
 
@@ -2565,24 +2574,24 @@ VALUES
     (2009, 'Dr. Wahidullah', 'Dermatologist', '0716000009', 'wahidullah@hospital.com', 5);
 
 INSERT INTO Users
-    (User_ID, Username, Password, Role)
+    (User_ID, Username, Password, Role, Doctor_ID)
 VALUES
-    (3001, 'admin01', 'Admin123', 'Admin');
+    (3001, 'admin01', 'Admin123', 'Admin', NULL);
 
 INSERT INTO Users
-    (User_ID, Username, Password, Role)
+    (User_ID, Username, Password, Role, Doctor_ID)
 VALUES
-    (3002, 'reception01', 'Reception123', 'Receptionist');
+    (3002, 'reception01', 'Reception123', 'Receptionist', NULL);
 
 INSERT INTO Users
-    (User_ID, Username, Password, Role)
+    (User_ID, Username, Password, Role, Doctor_ID)
 VALUES
-    (3003, 'doctor01', 'Doctor123', 'Doctor');
+    (3003, 'doctor01', 'Doctor123', 'Doctor', 2001);
 
 INSERT INTO Users
-    (User_ID, Username, Password, Role)
+    (User_ID, Username, Password, Role, Doctor_ID)
 VALUES
-    (3004, 'reception02', 'Reception456', 'Receptionist');
+    (3004, 'reception02', 'Reception456', 'Receptionist', NULL);
 
 
 INSERT INTO Medicine
@@ -5591,5 +5600,11 @@ ALTER TABLE Prescription_Medicine ADD (
 
 
 commit;
+
+select * from users;
+
+
+SELECT USERNAME, ROLE
+FROM USERS;
 
 select * from users;

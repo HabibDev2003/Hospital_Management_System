@@ -139,6 +139,12 @@ $env:ORACLE_PASSWORD = "allah"
 
 .\mvnw.cmd spring-boot:run
 
+For an existing Oracle database created before role-based access was added, run
+[`database/role_based_access_migration.sql`](database/role_based_access_migration.sql)
+once in SQL Developer, connected to the same schema used by the backend. Fresh
+databases created from `database/hospital_management_system.sql` do not need
+this migration.
+
 ***The following is the commnad by which we can run the project:***
 
 Start-Process "http://localhost:8080"

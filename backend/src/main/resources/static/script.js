@@ -125,6 +125,7 @@ const schema = {
         fields: [
             ["username", "Username", "text", 1],
             ["password", "Password", "password", 0],
+            ["doctorId", "Linked doctor", "ref:doctors", 0],
             ["role", "Role", "select", 1,
                 ["Admin", "Receptionist", "Doctor"]]
         ]
@@ -191,8 +192,6 @@ const seed = {
     ]
 };
 
-const storeKey = "novax_hospital_records_v2";
-
 let db = {};
 let currentPage = "dashboard";
 let editing = null;
@@ -213,210 +212,123 @@ const fmt = value =>
         maximumFractionDigits: 2
     });
 
+const rolePages = {
+    Admin: ["dashboard", "patients", "doctors", "departments", "appointments", "prescriptions", "medicines", "prescriptionMedicines", "payments", "expenses", "users", "profile"],
+    Doctor: ["dashboard", "appointments", "patients", "prescriptions", "prescriptionMedicines", "medicines", "profile"],
+    Receptionist: ["dashboard", "patients", "doctors", "departments", "appointments", "payments", "profile"]
+};
 
+function currentRole() {
+    return getCurrentAuthUser()?.role || "";
+}
+
+function canViewPage(page) {
+    const pages = rolePages[currentRole()] || [];
+    return page === "profile" ? pages.length > 0 : pages.includes(page);
+}
+
+function canManage(key) {
+    if (currentRole() === "Admin") return true;
+    if (currentRole() === "Doctor") {
+        return ["prescriptions", "prescriptionMedicines"].includes(key);
+    }
+    return currentRole() === "Receptionist"
+        && ["patients", "appointments", "payments"].includes(key);
+}
+
+function canViewResource(key) {
+    return canViewPage(key);
+}
+
+function applyRolePermissions() {
+    document.querySelectorAll("#nav [data-page]").forEach(button => {
+        button.hidden = !canViewPage(button.dataset.page);
+    });
+    document.querySelectorAll("#dataPages .page").forEach(section => {
+        section.hidden = !canViewPage(section.id.replace("page-", ""));
+    });
+    document.querySelectorAll("#dataPages .page-create").forEach(button => {
+        button.hidden = !canManage(button.closest(".page").id.replace("page-", ""));
+    });
+    const newAppointmentButton = document.querySelector(".welcome .btn.primary");
+    if (newAppointmentButton) {
+        newAppointmentButton.hidden = !canManage("appointments");
+    }
+    if (currentPage && !canViewPage(currentPage)) {
+        go("dashboard");
+    }
+}
 
 async function loadData() {
-    try {
-        const saved = JSON.parse(
-            localStorage.getItem(storeKey) || "null"
-        );
-
-        Object.keys(schema).forEach(key => {
-            db[key] = saved && Array.isArray(saved[key])
-                ? saved[key]
-                : JSON.parse(JSON.stringify(seed[key] || []));
-        });
-
-        // Load departments directly from Oracle
-        const response = await fetch("/api/departments");
-
-        if (!response.ok) {
-            throw new Error("Could not load departments from the server.");
-        }
-
-        db.departments = (await response.json()).map(item => ({
-            id: item.DEPARTMENT_ID,
-            name: item.DEPARTMENT_NAME,
-            location: item.LOCATION
-        }));
-
-        // Load patients directly from Oracle
-        const patientResponse = await fetch("/api/patients");
-
-        if (!patientResponse.ok) {
-            throw new Error("Could not load patients from the server.");
-        }
-
-        db.patients = (await patientResponse.json()).map(item => ({
-            id: item.PATIENT_ID,
-            name: item.FULL_NAME,
-            gender: item.GENDER,
-            dob: String(item.DATE_OF_BIRTH).slice(0, 10),
-            phone: item.PHONE_NUMBER,
-            address: item.ADDRESS,
-            blood: item.BLOOD_GROUP
-        }));
-
-
-        // Load doctors directly from Oracle
-        const doctorResponse = await fetch("/api/doctors");
-
-        if (!doctorResponse.ok) {
-            throw new Error("Could not load doctors from the server.");
-        }
-
-        db.doctors = (await doctorResponse.json()).map(item => ({
-            id: item.doctorId,
-            name: item.doctorName,
-            specialty: item.specialization,
-            phone: item.phoneNumber,
-            email: item.email,
-            departmentId: item.departmentId
-        }));
-
-
-        // Load appointments directly from Oracle
-        const appointmentResponse = await fetch("/api/appointments");
-
-        if (!appointmentResponse.ok) {
-            throw new Error("Could not load appointments from the server.");
-        }
-
-        db.appointments = (await appointmentResponse.json()).map(item => ({
-            id: item.appointmentId,
-            patientId: item.patientId,
-            doctorId: item.doctorId,
-            date: item.appointmentDate,
-            time: item.appointmentTime,
-            status: item.status
-        }));
-
-
-
-        // Load prescriptions directly from Oracle
-        const prescriptionResponse = await fetch("/api/prescriptions");
-
-        if (!prescriptionResponse.ok) {
-            throw new Error("Could not load prescriptions from the server.");
-        }
-
-        db.prescriptions = (await prescriptionResponse.json()).map(item => ({
-            id: item.prescriptionId,
-            patientId: item.patientId,
-            doctorId: item.doctorId,
+    const resources = {
+        departments: ["/api/departments", item => ({
+            id: item.DEPARTMENT_ID, name: item.DEPARTMENT_NAME, location: item.LOCATION
+        })],
+        patients: ["/api/patients", item => ({
+            id: item.PATIENT_ID, name: item.FULL_NAME, gender: item.GENDER,
+            dob: String(item.DATE_OF_BIRTH).slice(0, 10), phone: item.PHONE_NUMBER,
+            address: item.ADDRESS, blood: item.BLOOD_GROUP
+        })],
+        doctors: ["/api/doctors", item => ({
+            id: item.doctorId, name: item.doctorName, specialty: item.specialization,
+            phone: item.phoneNumber, email: item.email, departmentId: item.departmentId
+        })],
+        appointments: ["/api/appointments", item => ({
+            id: item.appointmentId, patientId: item.patientId, doctorId: item.doctorId,
+            date: item.appointmentDate, time: item.appointmentTime, status: item.status
+        })],
+        prescriptions: ["/api/prescriptions", item => ({
+            id: item.prescriptionId, patientId: item.patientId, doctorId: item.doctorId,
             date: String(item.prescriptionDate).slice(0, 10)
-        }));
+        })],
+        medicines: ["/api/medicines", item => ({
+            id: item.medicineId, name: item.medicineName, quantity: item.quantity,
+            price: item.unitPrice, expiry: String(item.expiryDate).slice(0, 10)
+        })],
+        prescriptionMedicines: ["/api/prescription-medicines", (item, index) => ({
+            id: index + 1, prescriptionId: item.prescriptionId, medicineId: item.medicineId,
+            quantity: item.quantity, instructions: item.instructions || ""
+        })],
+        payments: ["/api/payments", item => ({
+            id: item.paymentId, patientId: item.patientId, amount: item.amount,
+            date: item.paymentDate, method: item.paymentMethod, status: item.paymentStatus
+        })],
+        expenses: ["/api/expenses", item => ({
+            id: Number(item.expenseId), category: item.expenseCategory,
+            description: item.description, amount: Number(item.amount),
+            date: String(item.expenseDate).slice(0, 10), method: item.paymentMethod,
+            status: item.paymentStatus, userId: Number(item.userId)
+        })],
+        users: ["/api/users", item => ({
+            id: Number(item.userId), username: item.username, role: item.role,
+            doctorId: item.doctorId
+        })]
+    };
 
+    Object.keys(schema).forEach(key => { db[key] = []; });
+    const failures = [];
 
-
-        // Load medicines directly from Oracle
-        const medicineResponse = await fetch("/api/medicines");
-
-        if (!medicineResponse.ok) {
-            throw new Error("Could not load medicines from the server.");
-        }
-
-        db.medicines = (await medicineResponse.json()).map(item => ({
-            id: item.medicineId,
-            name: item.medicineName,
-            quantity: item.quantity,
-            price: item.unitPrice,
-            expiry: String(item.expiryDate).slice(0, 10)
-        }));
-
-
-
-        // Load prescription medicines from Oracle
-        const prescriptionMedicinesResponse = await fetch(
-            "/api/prescription-medicines"
-        );
-
-        if (!prescriptionMedicinesResponse.ok) {
-            throw new Error("Failed to load prescription medicines");
-        }
-
-        const prescriptionMedicinesData =
-            await prescriptionMedicinesResponse.json();
-
-        db.prescriptionMedicines = prescriptionMedicinesData.map(
-            (item, index) => ({
-                id: index + 1,
-                prescriptionId: item.prescriptionId,
-                medicineId: item.medicineId,
-                quantity: item.quantity,
-                instructions: item.instructions || ""
-            }));
-
-
-
-
-        // Load payments directly from Oracle
-        const paymentResponse = await fetch("/api/payments");
-
-        if (!paymentResponse.ok) {
-            throw new Error("Failed to load payments from Oracle.");
-        }
-
-        db.payments = (await paymentResponse.json()).map(item => ({
-            id: item.paymentId,
-            patientId: item.patientId,
-            amount: item.amount,
-            date: item.paymentDate,
-            method: item.paymentMethod,
-            status: item.paymentStatus
-        }));
-
-
-
+    for (const [key, [url, map]] of Object.entries(resources)) {
+        if (!canViewResource(key)) continue;
         try {
-    const response = await fetch("/api/expenses");
-
-    if (!response.ok) {
-        throw new Error("Failed to load expenses");
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`Could not load ${key} (${response.status}).`);
+            }
+            db[key] = (await response.json()).map(map);
+        } catch (error) {
+            console.error(`Loading ${key} failed:`, error);
+            failures.push(key);
+        }
     }
 
-    const expenses = await response.json();
-
-    db.expenses = expenses.map(item => ({
-        id: Number(item.expenseId),
-        category: item.expenseCategory,
-        description: item.description,
-        amount: Number(item.amount),
-        date: String(item.expenseDate).slice(0, 10),
-        method: item.paymentMethod,
-        status: item.paymentStatus,
-        userId: Number(item.userId)
-    }));
-
-
-
-
-        } catch (error) {
-            console.error("Expense or user loading error:", error);
-        }
-
-        // Load users from Oracle
-        try {
-            const usersResponse = await fetch("/api/users");
-
-            if (!usersResponse.ok) {
-                throw new Error("Failed to load users");
-            }
-
-            const users = await usersResponse.json();
-
-            db.users = users.map(user => ({
-                id: Number(user.userId),
-                username: user.username,
-                role: user.role,
-            }));
-        } catch (error) {
-            console.error("User loading error:", error);
-        }
-
-
-    } catch (error) {
-        console.error("Main data loading error:", error);
+    if (failures.length) {
+        const user = getCurrentAuthUser();
+        const doctorId = Number(user?.doctorId);
+        toast(currentRole() === "Doctor"
+            && (!Number.isInteger(doctorId) || doctorId <= 0)
+            ? "Your Doctor account has no linked doctor record. Ask an administrator to link it in Staff & Users."
+            : "Could not load: " + failures.join(", ") + ".");
     }
 }
 
@@ -708,7 +620,10 @@ async function saveUserToAPI(record, isEditing, id) {
         userId: isEditing ? Number(id) : Number(record.id),
         username: record.username,
         role: record.role,
-
+        doctorId: record.role !== "Doctor"
+            || record.doctorId == null || record.doctorId === ""
+            ? null
+            : Number(record.doctorId)
     };
 
     // Send password only when creating or changing it
@@ -731,16 +646,6 @@ async function saveUserToAPI(record, isEditing, id) {
 }
 
 
-
-function save() {
-    try {
-        localStorage.setItem(storeKey, JSON.stringify(db));
-        return true;
-    } catch (error) {
-        toast("Could not save. Check browser storage permissions.");
-        return false;
-    }
-}
 
 function get(bucket, id) {
     return (db[bucket] || []).find(
@@ -823,7 +728,7 @@ function buildPages() {
                     <h1>${config.title}</h1>
                     <p>${description(key)}</p>
                 </div>
-                <button class="btn primary" onclick="openForm('${key}')">
+                <button class="btn primary page-create" onclick="openForm('${key}')">
                     ＋ Add ${config.singular}
                 </button>
             </div>
@@ -970,10 +875,14 @@ function render() {
                 ${rowCells(key, item).map(value => `<td>${value ?? "—"}</td>`).join("")}
                 <td>
                     <div style="display:flex;gap:6px">
+                        ${canManage(key) || (currentRole() === "Doctor" && key === "appointments") ? `
                         <button class="btn small"
-                            onclick="editRecord('${key}',${item.id})">✎ Edit</button>
+                            onclick="editRecord('${key}',${item.id})">${currentRole() === "Doctor" && key === "appointments" ? "Update status" : "✎ Edit"}</button>
+                        ` : ""}
+                        ${canManage(key) ? `
                         <button class="btn danger small"
                             onclick="deleteRecord('${key}',${item.id})">Delete</button>
+                        ` : ""}
                     </div>
                 </td>
             </tr>
@@ -1021,10 +930,14 @@ function render() {
                 <td>${esc(item.date)} · ${esc(item.time)}</td>
                 <td>${statusPill(item.status)}</td>
                 <td>
+                    ${canManage("appointments") || currentRole() === "Doctor" ? `
                     <button class="btn small"
-                        onclick="editRecord('appointments',${item.id})">Edit</button>
+                        onclick="editRecord('appointments',${item.id})">${currentRole() === "Doctor" ? "Update status" : "Edit"}</button>
+                    ` : ""}
+                    ${canManage("appointments") ? `
                     <button class="btn danger small"
                         onclick="deleteRecord('appointments',${item.id})">Delete</button>
+                    ` : ""}
                 </td>
             </tr>
         `).join("") || `
@@ -1034,6 +947,11 @@ function render() {
 }
 
 function go(page) {
+    if (!canViewPage(page)) {
+        toast("Your role does not have access to that page.");
+        return;
+    }
+
     currentPage = page;
 
     document.querySelectorAll(".page").forEach(section => {
@@ -1092,6 +1010,13 @@ function optionsFor(bucket) {
 }
 
 function openForm(key, id = null) {
+    const doctorStatusEdit = currentRole() === "Doctor"
+        && key === "appointments" && id !== null;
+    if (!canManage(key) && !doctorStatusEdit) {
+        toast("Your role cannot manage this record.");
+        return;
+    }
+
     editing = id === null ? null : { key, id };
 
     const config = schema[key];
@@ -1100,7 +1025,11 @@ function openForm(key, id = null) {
     $("modalTitle").textContent =
         (id === null ? "Create " : "Update ") + config.singular;
 
-    $("fields").innerHTML = config.fields.map(field => {
+    const fields = doctorStatusEdit
+        ? config.fields.filter(([name]) => name === "status")
+        : config.fields;
+
+    $("fields").innerHTML = fields.map(field => {
         const [name, label, type, required, options] = field;
         const value = id === null ? "" : (get(key, id)?.[name] ?? "");
 
@@ -1149,6 +1078,19 @@ function openForm(key, id = null) {
                 ${control}
             </div>`;
     }).join("");
+
+    if (key === "users") {
+        const roleField = $("fields").querySelector('[name="role"]');
+        const doctorField = $("fields").querySelector('[name="doctorId"]').closest(".field");
+        const doctorSelect = doctorField.querySelector("select");
+        const updateDoctorField = () => {
+            const isDoctor = roleField.value === "Doctor";
+            doctorField.hidden = !isDoctor;
+            doctorSelect.required = isDoctor;
+        };
+        roleField.addEventListener("change", updateDoctorField);
+        updateDoctorField();
+    }
 
     $("modal").classList.add("show");
 }
@@ -1248,7 +1190,8 @@ if (bucket === "users") {
         db.users = (await refreshResponse.json()).map(item => ({
             id: Number(item.userId),
             username: item.username,
-            role: item.role
+            role: item.role,
+            doctorId: item.doctorId
         }));
 
         render();
@@ -1549,7 +1492,6 @@ if (bucket === "medicines") {
             expiry: String(item.expiryDate).slice(0, 10)
         }));
 
-        save();
         render();
         toast("Medicine deleted successfully.");
 
@@ -1607,25 +1549,7 @@ if (bucket === "expenses") {
 }
 
 
-    const previousData = JSON.stringify(db);
-
-    tree.forEach(entry => {
-        db[entry.bucket] = db[entry.bucket].filter(
-            item => Number(item.id) !== entry.id
-        );
-    });
-
-    if (!save()) {
-        db = JSON.parse(previousData);
-        render();
-        return;
-    }
-
-    render();
-
-    toast(linkedCount
-        ? "Deleted successfully, including " + linkedCount + " linked record(s)."
-        : "Record deleted successfully.");
+    toast("Unsupported record type.");
 }
 
 $("recordForm").addEventListener("submit", async event => {
@@ -1635,11 +1559,20 @@ $("recordForm").addEventListener("submit", async event => {
     const config = schema[key];
 
     if (!config) return;
+    const doctorStatusEdit = currentRole() === "Doctor"
+        && key === "appointments" && editing !== null;
+    if (!canManage(key) && !doctorStatusEdit) {
+        toast("Your role cannot manage this record.");
+        return;
+    }
+    const fields = doctorStatusEdit
+        ? config.fields.filter(([name]) => name === "status")
+        : config.fields;
 
     const formData = new FormData(event.target);
     const record = {};
 
-    config.fields.forEach(([name, label, type]) => {
+    fields.forEach(([name, label, type]) => {
         let value = formData.get(name);
 
         if (type === "number" || type.startsWith("ref:")) {
@@ -1649,7 +1582,7 @@ $("recordForm").addEventListener("submit", async event => {
         record[name] = value;
     });
 
-    for (const [name, label, type, required] of config.fields) {
+    for (const [name, label, type, required] of fields) {
         if (required && (record[name] === null || record[name] === "")) {
             toast("Please complete " + label + ".");
             return;
@@ -1667,7 +1600,7 @@ $("recordForm").addEventListener("submit", async event => {
         return;
     }
 
-    if (["appointments", "prescriptions"].includes(key) &&
+    if (!doctorStatusEdit && ["appointments", "prescriptions"].includes(key) &&
         (!get("patients", record.patientId) ||
          !get("doctors", record.doctorId))) {
         toast("Choose an existing patient and doctor.");
@@ -2160,6 +2093,7 @@ if (key === "users") {
             id: Number(item.userId),
             username: item.username,
             role: item.role,
+            doctorId: item.doctorId
         }));
 
         closeForm();
@@ -2178,31 +2112,7 @@ if (key === "users") {
 
 
 
-    const previousData = JSON.stringify(db);
-
-    if (editing) {
-        Object.assign(get(key, editing.id), record);
-    } else {
-        record.id = Math.max(
-            0,
-            ...db[key].map(item => Number(item.id) || 0)
-        ) + 1;
-
-        db[key].push(record);
-    }
-
-    if (!save()) {
-        db = JSON.parse(previousData);
-        render();
-        return;
-    }
-
-    closeForm();
-    render();
-
-    toast(editing
-        ? "Record updated successfully."
-        : "Record created successfully.");
+    toast("Unsupported record type.");
 });
 
 $("modal").addEventListener("click", event => {
@@ -2268,14 +2178,17 @@ async function startAuthenticatedSession(user) {
 
     updateUserAvatar(user);
     populateProfile(user);
+    applyRolePermissions();
 
     if (!window.novaxAppInitialized) {
-        window.novaxAppInitialized = true;
-
-        await loadData();
         buildPages();
-        render();
+        window.novaxAppInitialized = true;
+        applyRolePermissions();
     }
+    await loadData();
+    applyRolePermissions();
+    render();
+    go("dashboard");
 }
 
 
@@ -2362,6 +2275,10 @@ function renderProfilePhoto(photo, name) {
 
 function endAuthenticatedSession() {
     sessionStorage.removeItem(authSessionKey);
+    fetch("/api/auth/logout", { method: "POST" }).catch(error => {
+        console.error("Server logout failed:", error);
+    });
+    Object.keys(db).forEach(key => { db[key] = []; });
 
     $("mainApp").classList.add("app-locked");
     $("authScreen").classList.remove("auth-hidden");
@@ -2455,12 +2372,13 @@ if ($("registerTab")) {
 
 // Links below the forms
 document.querySelectorAll("[data-switch-auth]").forEach(button => {
-    button.hidden = false;
+    button.hidden = button.dataset.switchAuth === "register";
 
     button.addEventListener("click", () => {
         setAuthMode(button.dataset.switchAuth);
     });
 });
+if ($("registerTab")) $("registerTab").hidden = true;
 
 // Show/hide password buttons
 document.querySelectorAll("[data-toggle-password]").forEach(button => {
@@ -2576,10 +2494,13 @@ $("loginForm").addEventListener("submit", async event => {
         const result = await response.json();
 
         if (!response.ok) {
-            throw new Error(
-                result.detail || result.message ||
-                "Invalid username or password."
-            );
+            const errorMessage = response.status === 401
+                ? "Invalid username or password."
+                : response.status >= 500
+                    ? "Sign-in failed because of a server or database error. Please contact the administrator."
+                    : result.detail || result.message ||
+                        `Sign-in failed (${response.status}).`;
+            throw new Error(errorMessage);
         }
 
         await startAuthenticatedSession(result);
@@ -2608,13 +2529,21 @@ $("logoutButton").addEventListener("click", () => {
 
 // Restore an existing browser session
 async function restoreAuthSession() {
-    const user = getCurrentAuthUser();
-
-    if (user && user.userId && user.username) {
-        await startAuthenticatedSession(user);
-        return true;
+    try {
+        const response = await fetch("/api/auth/session");
+        if (response.ok) {
+            await startAuthenticatedSession(await response.json());
+            return true;
+        }
+        if (response.status !== 401) {
+            throw new Error("Could not verify the current sign-in.");
+        }
+    } catch (error) {
+        console.error("Session restore failed:", error);
+        showAuthMessage(error.message || "Could not verify the current sign-in.");
     }
 
+    sessionStorage.removeItem(authSessionKey);
     $("mainApp").classList.add("app-locked");
     $("authScreen").classList.remove("auth-hidden");
 

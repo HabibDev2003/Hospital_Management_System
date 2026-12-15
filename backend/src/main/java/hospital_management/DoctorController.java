@@ -2,6 +2,8 @@ package hospital_management;
 
 import java.util.List;
 
+import jakarta.servlet.http.HttpSession;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -20,41 +22,64 @@ public class DoctorController {
 
     // GET all doctors
     @GetMapping
-    public List<Doctor> getAllDoctors() {
+    public List<Doctor> getAllDoctors(HttpSession session) {
+        if ("Doctor".equals(session.getAttribute("role"))) {
+            return jdbc.query(
+                "SELECT * FROM Doctor WHERE Doctor_ID = ?",
+                this::mapDoctor,
+                doctorId(session)
+            );
+        }
         return jdbc.query(
             "SELECT * FROM Doctor ORDER BY Doctor_ID",
-            (rs, rowNum) -> new Doctor(
-                rs.getInt("DOCTOR_ID"),
-                rs.getString("DOCTOR_NAME"),
-                rs.getString("SPECIALIZATION"),
-                rs.getString("PHONE_NUMBER"),
-                rs.getString("EMAIL"),
-                rs.getInt("DEPARTMENT_ID")
-            )
+            this::mapDoctor
         );
     }
 
     // GET doctor by ID
     @GetMapping("/{id}")
-    public Doctor getDoctorById(@PathVariable int id) {
-        List<Doctor> doctors = jdbc.query(
-            "SELECT * FROM Doctor WHERE Doctor_ID = ?",
-            (rs, rowNum) -> new Doctor(
-                rs.getInt("DOCTOR_ID"),
-                rs.getString("DOCTOR_NAME"),
-                rs.getString("SPECIALIZATION"),
-                rs.getString("PHONE_NUMBER"),
-                rs.getString("EMAIL"),
-                rs.getInt("DEPARTMENT_ID")
-            ),
-            id
-        );
+    public Doctor getDoctorById(
+            @PathVariable int id, HttpSession session) {
+        List<Doctor> doctors = "Doctor".equals(session.getAttribute("role"))
+            ? jdbc.query(
+                "SELECT * FROM Doctor WHERE Doctor_ID = ? AND Doctor_ID = ?",
+                this::mapDoctor,
+                id,
+                doctorId(session)
+            )
+            : jdbc.query(
+                "SELECT * FROM Doctor WHERE Doctor_ID = ?",
+                this::mapDoctor,
+                id
+            );
 
         if (doctors.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Doctor not found");
         }
 
         return doctors.get(0);
+    }
+
+    private Doctor mapDoctor(
+            java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
+        return new Doctor(
+            rs.getInt("DOCTOR_ID"),
+            rs.getString("DOCTOR_NAME"),
+            rs.getString("SPECIALIZATION"),
+            rs.getString("PHONE_NUMBER"),
+            rs.getString("EMAIL"),
+            rs.getInt("DEPARTMENT_ID")
+        );
+    }
+
+    private int doctorId(HttpSession session) {
+        Object value = session.getAttribute("doctorId");
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        throw new ResponseStatusException(
+            HttpStatus.FORBIDDEN, "Doctor account has no linked doctor record."
+        );
     }
 
     // POST new doctor
@@ -107,10 +132,15 @@ public String deleteDoctor(@PathVariable int id) {
         Integer.class, id
     );
 
-    if (appointmentCount > 0 || prescriptionCount > 0) {
+    Integer linkedUserCount = jdbc.queryForObject(
+        "SELECT COUNT(*) FROM Users WHERE Doctor_ID = ?",
+        Integer.class, id
+    );
+
+    if (appointmentCount > 0 || prescriptionCount > 0 || linkedUserCount > 0) {
         throw new ResponseStatusException(
             HttpStatus.CONFLICT,
-            "Cannot delete doctor. This doctor has appointments or prescriptions."
+            "Cannot delete doctor. This doctor has appointments, prescriptions, or a linked staff account."
         );
     }
 

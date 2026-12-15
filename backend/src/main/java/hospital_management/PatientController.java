@@ -4,6 +4,8 @@ package hospital_management;
 import java.time.LocalDate;
 import java.util.List;
 
+import jakarta.servlet.http.HttpSession;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -42,7 +44,15 @@ public class PatientController {
 
     // GET: Retrieve all patients
     @GetMapping
-    public List<?> getAllPatients() {
+    public List<?> getAllPatients(HttpSession session) {
+        if ("Doctor".equals(session.getAttribute("role"))) {
+            return jdbcTemplate.queryForList(
+                "SELECT p.* FROM Patient p WHERE EXISTS " +
+                "(SELECT 1 FROM Appointment a WHERE a.Patient_ID = p.Patient_ID " +
+                "AND a.Doctor_ID = ?) ORDER BY p.Patient_ID",
+                doctorId(session)
+            );
+        }
         return jdbcTemplate.queryForList(
             "SELECT * FROM Patient ORDER BY Patient_ID"
         );
@@ -50,10 +60,19 @@ public class PatientController {
 
     // GET: Retrieve one patient by ID
     @GetMapping("/{id}")
-    public List<?> getPatientById(@PathVariable int id) {
-        List<?> patients = jdbcTemplate.queryForList(
-            "SELECT * FROM Patient WHERE Patient_ID = ?", id
-        );
+    public List<?> getPatientById(
+            @PathVariable int id, HttpSession session) {
+        List<?> patients = "Doctor".equals(session.getAttribute("role"))
+            ? jdbcTemplate.queryForList(
+                "SELECT p.* FROM Patient p WHERE p.Patient_ID = ? AND EXISTS " +
+                "(SELECT 1 FROM Appointment a WHERE a.Patient_ID = p.Patient_ID " +
+                "AND a.Doctor_ID = ?)",
+                id,
+                doctorId(session)
+            )
+            : jdbcTemplate.queryForList(
+                "SELECT * FROM Patient WHERE Patient_ID = ?", id
+            );
 
         if (patients.isEmpty()) {
             throw new ResponseStatusException(
@@ -62,6 +81,16 @@ public class PatientController {
         }
 
         return patients;
+    }
+
+    private int doctorId(HttpSession session) {
+        Object value = session.getAttribute("doctorId");
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        throw new ResponseStatusException(
+            HttpStatus.FORBIDDEN, "Doctor account has no linked doctor record."
+        );
     }
 
     // POST: Add a new patient

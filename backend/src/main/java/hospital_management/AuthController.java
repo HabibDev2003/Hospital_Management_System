@@ -3,6 +3,9 @@ package hospital_management;
 
 import java.util.List;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -26,7 +29,14 @@ public class AuthController {
     // STAFF REGISTRATION
     @PostMapping("/register")
     public RegisterResponse register(
-            @RequestBody RegisterRequest request) {
+            @RequestBody RegisterRequest request,
+            HttpSession currentSession) {
+        if (!"Admin".equals(currentSession.getAttribute("role"))) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Only an administrator can create staff accounts."
+            );
+        }
 
         if (request.username() == null || request.username().isBlank()
                 || request.password() == null || request.password().isBlank()
@@ -92,13 +102,16 @@ public class AuthController {
                 "Registration successful",
                 nextUserId,
                 username,
-                role
+                role,
+                null
         );
     }
 
     // STAFF LOGIN
     @PostMapping("/login")
-    public LoginResponse login(@RequestBody LoginRequest request) {
+    public LoginResponse login(
+            @RequestBody LoginRequest request,
+            HttpServletRequest servletRequest) {
 
         if (request.username() == null || request.username().isBlank()
                 || request.password() == null || request.password().isBlank()) {
@@ -110,14 +123,19 @@ public class AuthController {
         }
 
         List<LoginUser> users = jdbc.query(
-                "SELECT USER_ID, USERNAME, PASSWORD, ROLE " +
+                "SELECT USER_ID, USERNAME, PASSWORD, ROLE, DOCTOR_ID " +
                 "FROM USERS WHERE USERNAME = ?",
-                (rs, rowNum) -> new LoginUser(
-                        rs.getInt("USER_ID"),
-                        rs.getString("USERNAME"),
-                        rs.getString("PASSWORD"),
-                        rs.getString("ROLE")
-                ),
+                (rs, rowNum) -> {
+                    int doctorId = rs.getInt("DOCTOR_ID");
+                    Integer linkedDoctorId = rs.wasNull() ? null : doctorId;
+                    return new LoginUser(
+                            rs.getInt("USER_ID"),
+                            rs.getString("USERNAME"),
+                            rs.getString("PASSWORD"),
+                            rs.getString("ROLE"),
+                            linkedDoctorId
+                    );
+                },
                 request.username().trim()
         );
 
@@ -167,12 +185,77 @@ public class AuthController {
             );
         }
 
+        if ("Doctor".equals(user.role()) && user.doctorId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "This Doctor account is not linked to a doctor record. Ask an administrator to link it in Staff & Users."
+            );
+        }
+
+        beginSession(
+                servletRequest,
+                user.userId(),
+                user.username(),
+                user.role(),
+                user.doctorId()
+        );
+
         return new LoginResponse(
                 "Login successful",
                 user.userId(),
                 user.username(),
-                user.role()
+                user.role(),
+                user.doctorId()
         );
+    }
+
+    @PostMapping("/logout")
+    public String logout(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        return "Logout successful";
+    }
+
+    @GetMapping("/session")
+    public LoginResponse currentSession(HttpSession session) {
+        Object userId = session.getAttribute("userId");
+        Object username = session.getAttribute("username");
+        Object role = session.getAttribute("role");
+        if (!(userId instanceof Number id)
+                || !(username instanceof String name)
+                || !(role instanceof String userRole)) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED, "Sign in is required.");
+        }
+
+        Object doctorId = session.getAttribute("doctorId");
+        return new LoginResponse(
+                "Session active",
+                id.intValue(),
+                name,
+                userRole,
+                doctorId instanceof Number number ? number.intValue() : null
+        );
+    }
+
+    private void beginSession(
+            HttpServletRequest request,
+            int userId,
+            String username,
+            String role,
+            Integer doctorId) {
+        HttpSession existingSession = request.getSession(false);
+        if (existingSession != null) {
+            existingSession.invalidate();
+        }
+
+        HttpSession session = request.getSession(true);
+        session.setAttribute("userId", userId);
+        session.setAttribute("username", username);
+        session.setAttribute("role", role);
+        session.setAttribute("doctorId", doctorId);
     }
 
     // REQUEST AND RESPONSE MODELS
@@ -186,7 +269,8 @@ public class AuthController {
             String message,
             int userId,
             String username,
-            String role
+            String role,
+            Integer doctorId
     ) {}
 
     public record LoginRequest(
@@ -198,13 +282,15 @@ public class AuthController {
             String message,
             int userId,
             String username,
-            String role
+            String role,
+            Integer doctorId
     ) {}
 
     private record LoginUser(
             int userId,
             String username,
             String password,
-            String role
+            String role,
+            Integer doctorId
     ) {}
 }

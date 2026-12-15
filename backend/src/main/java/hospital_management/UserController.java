@@ -1,6 +1,7 @@
 package hospital_management;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,24 +25,16 @@ public class UserController {
     @GetMapping
     public List<User> getAllUsers() {
         return jdbc.query(
-            "SELECT User_ID, Username, Role FROM Users ORDER BY User_ID",
-            (rs, rowNum) -> new User(
-                rs.getInt("USER_ID"),
-                rs.getString("USERNAME"),
-                rs.getString("ROLE")
-            )
+            "SELECT User_ID, Username, Role, Doctor_ID FROM Users ORDER BY User_ID",
+            (rs, rowNum) -> mapUser(rs)
         );
     }
 
     @GetMapping("/{id}")
     public User getUserById(@PathVariable int id) {
         List<User> users = jdbc.query(
-            "SELECT User_ID, Username, Role FROM Users WHERE User_ID = ?",
-            (rs, rowNum) -> new User(
-                rs.getInt("USER_ID"),
-                rs.getString("USERNAME"),
-                rs.getString("ROLE")
-            ),
+            "SELECT User_ID, Username, Role, Doctor_ID FROM Users WHERE User_ID = ?",
+            (rs, rowNum) -> mapUser(rs),
             id
         );
 
@@ -62,11 +55,12 @@ public class UserController {
                 passwordEncoder.encode(user.password());
 
         jdbc.update(
-            "INSERT INTO Users (User_ID, Username, Password, Role) VALUES (?, ?, ?, ?)",
+            "INSERT INTO Users (User_ID, Username, Password, Role, Doctor_ID) VALUES (?, ?, ?, ?, ?)",
             user.userId(),
             user.username(),
             encryptedPassword,
-            user.role()
+            user.role(),
+            user.doctorId()
         );
 
         return "User added successfully";
@@ -84,6 +78,14 @@ public class UserController {
                 "Username and role are required"
             );
         }
+        if (user.password() != null && !user.password().isBlank()
+                && user.password().length() < 8) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Password must contain at least 8 characters."
+            );
+        }
+        validateDoctorAssignment(user);
 
         int rows;
 
@@ -92,17 +94,19 @@ public class UserController {
                     passwordEncoder.encode(user.password());
 
             rows = jdbc.update(
-                "UPDATE Users SET Username = ?, Password = ?, Role = ? WHERE User_ID = ?",
+                "UPDATE Users SET Username = ?, Password = ?, Role = ?, Doctor_ID = ? WHERE User_ID = ?",
                 user.username(),
                 encryptedPassword,
                 user.role(),
+                user.doctorId(),
                 id
             );
         } else {
             rows = jdbc.update(
-                "UPDATE Users SET Username = ?, Role = ? WHERE User_ID = ?",
+                "UPDATE Users SET Username = ?, Role = ?, Doctor_ID = ? WHERE User_ID = ?",
                 user.username(),
                 user.role(),
+                user.doctorId(),
                 id
             );
         }
@@ -146,18 +150,59 @@ public class UserController {
                 "User ID, username, password and role are required"
             );
         }
+        if (user.password().length() < 8) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Password must contain at least 8 characters."
+            );
+        }
+        validateDoctorAssignment(user);
+    }
+
+    private void validateDoctorAssignment(UserRequest user) {
+        if (!Set.of("Admin", "Receptionist", "Doctor").contains(user.role())) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Role must be Admin, Receptionist or Doctor."
+            );
+        }
+        if ("Doctor".equals(user.role()) && user.doctorId() == null) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Select the doctor record linked to this account."
+            );
+        }
+        if (!"Doctor".equals(user.role()) && user.doctorId() != null) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Only Doctor accounts can be linked to a doctor record."
+            );
+        }
+    }
+
+    private User mapUser(java.sql.ResultSet rs) throws java.sql.SQLException {
+        int doctorId = rs.getInt("DOCTOR_ID");
+        boolean doctorIdIsNull = rs.wasNull();
+        return new User(
+            rs.getInt("USER_ID"),
+            rs.getString("USERNAME"),
+            rs.getString("ROLE"),
+            doctorIdIsNull ? null : doctorId
+        );
     }
 
     public record User(
         int userId,
         String username,
-        String role
+        String role,
+        Integer doctorId
     ) {}
 
     public record UserRequest(
         Integer userId,
         String username,
         String password,
-        String role
+        String role,
+        Integer doctorId
     ) {}
 }
