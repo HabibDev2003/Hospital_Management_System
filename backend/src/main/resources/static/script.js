@@ -1087,8 +1087,7 @@ document.addEventListener("input", event => {
 function optionsFor(bucket) {
     return (db[bucket] || []).map(item => ({
         value: item.id,
-        label: (item.name || item.username || schema[bucket].singular)
-            + " (#" + item.id + ")"
+        label: item.name || item.username || schema[bucket].singular
     }));
 }
 
