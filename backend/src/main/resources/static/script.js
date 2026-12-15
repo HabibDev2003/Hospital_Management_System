@@ -965,7 +965,8 @@ function go(page) {
     $("crumb").textContent =
         page === "dashboard" ? "Dashboard" : page === "profile" ? "My Profile" : schema[page]?.title || page;
 
-    $("globalSearch").value = "";
+    const globalSearch = $("globalSearch");
+    if (globalSearch) globalSearch.value = "";
 
     if (page === "profile") {
         const user = getCurrentAuthUser();
@@ -1000,7 +1001,24 @@ document.addEventListener("input", event => {
     }
 });
 
+const globalSearch = $("globalSearch");
+if (globalSearch) {
+    globalSearch.addEventListener("input", event => {
+        const input = document.querySelector(
+            "#page-" + currentPage + " .local-search"
+        );
 
+        if (input) {
+            input.value = event.target.value;
+            filterTable(input);
+        } else if (currentPage === "dashboard") {
+            [...$("dashAppointments").rows].forEach(row => {
+                row.style.display = row.innerText.toLowerCase()
+                    .includes(event.target.value.toLowerCase()) ? "" : "none";
+            });
+        }
+    });
+}
 
 function optionsFor(bucket) {
     return (db[bucket] || []).map(item => ({
@@ -2469,6 +2487,7 @@ if ($("registerForm")) {
 $("loginForm").addEventListener("submit", async event => {
     event.preventDefault();
 
+    const role = $("loginRole").value;
     const username = $("loginUsername").value.trim();
     const password = $("loginPassword").value;
 
@@ -2486,6 +2505,7 @@ $("loginForm").addEventListener("submit", async event => {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
+                role,
                 username,
                 password
             })
@@ -2501,6 +2521,11 @@ $("loginForm").addEventListener("submit", async event => {
                     : result.detail || result.message ||
                         `Sign-in failed (${response.status}).`;
             throw new Error(errorMessage);
+        }
+
+        if (result.role !== role) {
+            await fetch("/api/auth/logout", { method: "POST" });
+            throw new Error("The selected role does not match this account.");
         }
 
         await startAuthenticatedSession(result);

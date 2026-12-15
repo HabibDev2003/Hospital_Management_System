@@ -961,8 +961,7 @@ $("globalSearch").addEventListener("input", event => {
 function optionsFor(bucket) {
     return (db[bucket] || []).map(item => ({
         value: item.id,
-        label: (item.name || item.username || schema[bucket].singular)
-            + " (#" + item.id + ")"
+        label: item.name || item.username || schema[bucket].singular
     }));
 }
 
@@ -1688,6 +1687,7 @@ $("registerForm").addEventListener("submit", async event => {
 $("loginForm").addEventListener("submit", async event => {
     event.preventDefault();
 
+    const role = $("loginRole").value;
     const username = $("loginUsername").value.trim();
     const password = $("loginPassword").value;
 
@@ -1705,6 +1705,7 @@ $("loginForm").addEventListener("submit", async event => {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
+                role,
                 username,
                 password
             })
@@ -1720,6 +1721,11 @@ $("loginForm").addEventListener("submit", async event => {
                     : result.detail || result.message ||
                         `Sign-in failed (${response.status}).`;
             throw new Error(errorMessage);
+        }
+
+        if (result.role !== role) {
+            await fetch("/api/auth/logout", { method: "POST" });
+            throw new Error("The selected role does not match this account.");
         }
 
         startAuthenticatedSession(result);

@@ -2,6 +2,7 @@
 package hospital_management;
 
 import java.util.List;
+import java.util.Set;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -113,12 +114,19 @@ public class AuthController {
             @RequestBody LoginRequest request,
             HttpServletRequest servletRequest) {
 
-        if (request.username() == null || request.username().isBlank()
+        if (request.role() == null || request.role().isBlank()
+                || request.username() == null || request.username().isBlank()
                 || request.password() == null || request.password().isBlank()) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Username and password are required"
+                    "Role, username and password are required"
+            );
+        }
+        if (!Set.of("Admin", "Doctor", "Receptionist").contains(request.role())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Select Admin, Doctor or Receptionist."
             );
         }
 
@@ -142,7 +150,7 @@ public class AuthController {
         if (users.isEmpty()) {
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
-                    "Invalid username or password"
+                    "Invalid username, password, or selected role"
             );
         }
 
@@ -181,7 +189,14 @@ public class AuthController {
         if (!passwordMatches) {
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
-                    "Invalid username or password"
+                    "Invalid username, password, or selected role"
+            );
+        }
+
+        if (!user.role().equals(request.role())) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Invalid username, password, or selected role"
             );
         }
 
@@ -274,6 +289,7 @@ public class AuthController {
     ) {}
 
     public record LoginRequest(
+            String role,
             String username,
             String password
     ) {}

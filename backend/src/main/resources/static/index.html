@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>NovaX | Hospital Management System</title>
     <link rel="stylesheet" href="style.css">
-    <script src="script.js" defer></script>
+    <script src="script.js?v=role-selector-2" defer></script>
 </head>
 <body>
 
@@ -47,6 +47,18 @@
             </div>
 
             <form id="loginForm" class="auth-form" autocomplete="on">
+                <label class="auth-field">
+                    <span>Sign in as</span>
+                    <div class="auth-input-wrap">
+                        <span>♙</span>
+                        <select id="loginRole" name="role" required>
+                            <option value="">Choose your role...</option>
+                            <option value="Admin">Admin</option>
+                            <option value="Doctor">Doctor</option>
+                            <option value="Receptionist">Receptionist</option>
+                        </select>
+                    </div>
+                </label>
                 <label class="auth-field">
                     <span>Username</span>
                     <div class="auth-input-wrap"><span>♙</span><input id="loginUsername" type="text" placeholder="Enter your staff username" autocomplete="username" required></div>
@@ -131,6 +143,10 @@
         <div class="top">
             <div class="crumb">Workspace / <b id="crumb">Dashboard</b></div>
             <div class="topright">
+                <div class="topsearch">
+                    <span>⌕</span>
+                    <input id="globalSearch" class="input" placeholder="Search current page...">
+                </div>
                 <button class="avatar avatar-button" id="userAvatar" type="button" title="Open my profile" aria-label="Open my profile">NX</button>
                 <button class="btn logout-btn" id="logoutButton" type="button" title="Sign out">↪ <span>Sign out</span></button>
             </div>
@@ -140,7 +156,7 @@
             <div class="welcome">
                 <div>
                     <div class="eyebrow">Hospital operations · overview</div>
-                    <h1>Welcome to the <span class="gradient">NovaX</span></h1>
+                    <h1>Welcome to <span class="gradient">NovaX</span></h1>
                     <p>One modern workspace for patient care, clinical teams, appointments and hospital operations.</p>
                 </div>
                 <button class="btn primary" onclick="go('appointments');openForm('appointments')">

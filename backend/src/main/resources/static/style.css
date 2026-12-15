@@ -1136,6 +1136,11 @@ main::-webkit-scrollbar-thumb:hover {
     width: 100%; min-width: 0; border: 0; outline: 0; color: #f0f5ff;
     background: transparent; padding: 13px 0; font-size: 11px;
 }
+.auth-input-wrap select {
+    width: 100%; min-width: 0; border: 0; outline: 0; color: #f0f5ff;
+    background: transparent; padding: 13px 0; font-size: 11px;
+}
+.auth-input-wrap select option { color: #f0f5ff; background: #080f1d; }
 .auth-input-wrap input::placeholder { color: #596b88; }
 .password-toggle { border: 0; background: transparent; color: #8294b2; padding: 5px; }
 .auth-submit {
