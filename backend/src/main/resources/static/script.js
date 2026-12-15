@@ -2411,8 +2411,10 @@ function updateUserAvatar(user) {
 function populateProfile(user) {
     if (!user) return;
 
-    $("profileName").value =
-        user.fullName || user.username || "";
+    const displayName = user.fullName || user.username || "Staff member";
+    $("profileName").value = displayName;
+    $("profileHeroName").textContent = displayName;
+    $("profileHeroRole").textContent = user.role || "Staff";
 
     $("profileCreatedAt").textContent = "Oracle staff account";
     $("profileAccountId").textContent = String(user.userId || "—");

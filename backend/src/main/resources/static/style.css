@@ -1303,6 +1303,71 @@ main::-webkit-scrollbar-thumb:hover {
     background: #17243b;
     box-shadow: 0 0 0 2px #4de4f055;
 }
+.profile-hero {
+    position: relative;
+    min-height: 190px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background:
+        radial-gradient(circle at 82% 20%, #9470ff38, transparent 28%),
+        linear-gradient(135deg, #17243a 0%, #121a2d 58%, #101426 100%);
+}
+.profile-hero-glow {
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    right: -100px;
+    bottom: -220px;
+    border-radius: 50%;
+    background: #4de4f022;
+    filter: blur(20px);
+}
+.profile-hero-content {
+    position: relative;
+    z-index: 1;
+    min-height: 190px;
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    padding: 30px;
+}
+.profile-hero-photo {
+    width: 118px;
+    height: 118px;
+    flex-basis: 118px;
+    border: 5px solid #ffffff18;
+    border-radius: 50%;
+}
+.profile-hero-copy h1 {
+    margin: 8px 0 10px;
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1;
+}
+.profile-role-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #cbd5e1;
+    font-size: 12px;
+}
+.profile-role-badge {
+    padding: 7px 11px;
+    border: 1px solid #a78bfa55;
+    border-radius: 999px;
+    background: #a78bfa20;
+    color: #ddd6fe;
+    font-weight: 800;
+}
+.profile-card {
+    position: relative;
+}
+.profile-card-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+}
 .profile-layout {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(250px, .8fr);
@@ -1383,6 +1448,9 @@ main::-webkit-scrollbar-thumb:hover {
     .profile-photo-area { align-items: flex-start; gap: 13px; }
     .profile-photo { width: 82px; height: 82px; flex-basis: 82px; border-radius: 23px; }
     .profile-photo-actions { flex-direction: column; align-items: flex-start; }
+    .profile-hero-content { align-items: center; padding: 22px; }
+    .profile-hero-photo { width: 78px; height: 78px; flex-basis: 78px; }
+    .profile-hero-copy h1 { font-size: 26px; }
 }
 
 .theme-toggle {
@@ -1609,6 +1677,22 @@ html[data-theme="light"] .profile-detail {
 html[data-theme="light"] .profile-note {
     background: #087e8b0b;
     border-color: #087e8b25;
+}
+
+html[data-theme="light"] .profile-hero {
+    background:
+        radial-gradient(circle at 82% 20%, #6c4ac92b, transparent 28%),
+        linear-gradient(135deg, #eaf8fb 0%, #f1efff 58%, #fff1f8 100%);
+}
+
+html[data-theme="light"] .profile-role-row {
+    color: #475569;
+}
+
+html[data-theme="light"] .profile-role-badge {
+    color: #6d28d9;
+    border-color: #7c3aed38;
+    background: #7c3aed12;
 }
 
 

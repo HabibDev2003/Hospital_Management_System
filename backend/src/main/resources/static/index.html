@@ -276,11 +276,18 @@
 
         <!-- PERSONAL ACCOUNT PROFILE -->
         <section class="page" id="page-profile">
-            <div class="intro">
-                <div>
-                    <div class="eyebrow">Your account · personal settings</div>
-                    <h1>My Profile</h1>
-                    <p>Manage your personal information and profile picture.</p>
+            <div class="profile-hero">
+                <div class="profile-hero-glow"></div>
+                <div class="profile-hero-content">
+                    <div class="profile-photo profile-hero-photo" id="profilePhotoPreview" aria-label="Profile picture preview">NX</div>
+                    <div class="profile-hero-copy">
+                        <div class="eyebrow">Your account · personal settings</div>
+                        <h1 id="profileHeroName">My Profile</h1>
+                        <div class="profile-role-row">
+                            <span class="profile-role-badge" id="profileHeroRole">Staff</span>
+                            <span><i class="profile-status-dot"></i> Active account</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -294,7 +301,6 @@
                         </div>
                     </div>
                     <div class="profile-photo-area">
-                        <div class="profile-photo" id="profilePhotoPreview" aria-label="Profile picture preview">NX</div>
                         <div class="profile-photo-actions">
                             <label class="btn primary" for="profilePhotoInput">↑ Upload photo</label>
                             <button class="btn" type="button" id="removeProfilePhoto">Remove photo</button>
