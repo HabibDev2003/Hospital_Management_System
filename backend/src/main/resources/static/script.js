@@ -965,9 +965,6 @@ function go(page) {
     $("crumb").textContent =
         page === "dashboard" ? "Dashboard" : page === "profile" ? "My Profile" : schema[page]?.title || page;
 
-    const globalSearch = $("globalSearch");
-    if (globalSearch) globalSearch.value = "";
-
     if (page === "profile") {
         const user = getCurrentAuthUser();
         if (user) populateProfile(user);
@@ -1000,25 +997,6 @@ document.addEventListener("input", event => {
         filterTable(event.target);
     }
 });
-
-const globalSearch = $("globalSearch");
-if (globalSearch) {
-    globalSearch.addEventListener("input", event => {
-        const input = document.querySelector(
-            "#page-" + currentPage + " .local-search"
-        );
-
-        if (input) {
-            input.value = event.target.value;
-            filterTable(input);
-        } else if (currentPage === "dashboard") {
-            [...$("dashAppointments").rows].forEach(row => {
-                row.style.display = row.innerText.toLowerCase()
-                    .includes(event.target.value.toLowerCase()) ? "" : "none";
-            });
-        }
-    });
-}
 
 function optionsFor(bucket) {
     return (db[bucket] || []).map(item => ({
