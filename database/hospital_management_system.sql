@@ -2576,23 +2576,17 @@ VALUES
 INSERT INTO Users
     (User_ID, Username, Password, Role, Doctor_ID)
 VALUES
-    (3001, 'admin01', 'Admin123', 'Admin', NULL);
+    (3001, 'Habibullah', 'allah2003', 'Admin', NULL);
 
 INSERT INTO Users
     (User_ID, Username, Password, Role, Doctor_ID)
 VALUES
-    (3002, 'reception01', 'Reception123', 'Receptionist', NULL);
+    (3002, 'Ahmad Wali Khan', 'allah2003', 'Doctor', NULL);
 
 INSERT INTO Users
     (User_ID, Username, Password, Role, Doctor_ID)
 VALUES
-    (3003, 'doctor01', 'Doctor123', 'Doctor', 2001);
-
-INSERT INTO Users
-    (User_ID, Username, Password, Role, Doctor_ID)
-VALUES
-    (3004, 'reception02', 'Reception456', 'Receptionist', NULL);
-
+    (3003, 'Saber', 'allah2003', 'Receptionist', NULL);
 
 INSERT INTO Medicine
     (Medicine_ID, Medicine_Name, Quantity, Unit_Price, Expiry_Date)
@@ -5608,5 +5602,3 @@ SELECT USERNAME, ROLE
 FROM USERS;
 
 select * from users;
-
-
