@@ -2335,7 +2335,6 @@ function updateUserAvatar(user) {
         image.style.width = "100%";
         image.style.height = "100%";
         image.style.objectFit = "cover";
-        image.style.borderRadius = "50%";
         avatar.appendChild(image);
     } else {
         avatar.textContent = initials(user.fullName || user.username);
