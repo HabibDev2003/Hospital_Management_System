@@ -1509,9 +1509,6 @@ function populateProfile(user) {
     $("profileName").value =
         user.fullName || user.username || "";
 
-    $("profileEmail").value = user.email || "";
-    $("profileEmail").readOnly = true;
-
     $("profileCreatedAt").textContent = "Oracle staff account";
     $("profileAccountId").textContent = String(user.userId || "—");
 
